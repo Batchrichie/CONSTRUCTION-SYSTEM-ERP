@@ -97,7 +97,7 @@ echo "Starting session A and holding the estimate row lock after conversion..."
 PGAPPNAME=phase83_conversion_holder psql "$DB_URL" -X -Atq -v ON_ERROR_STOP=1 >"$A_LOG" 2>&1 <<SQL &
 BEGIN;
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub', '$USER_ID', true);
+SELECT set_config('request.jwt.claim.sub', '$USER_ID', true) IS NOT NULL;
 SELECT public.convert_approved_estimate_to_invoice('$COMPANY_ID', '$ESTIMATE_ID');
 SELECT pg_sleep(8);
 COMMIT;
@@ -122,7 +122,7 @@ echo "Starting session B against the same approved estimate..."
 PGAPPNAME=phase83_conversion_contender psql "$DB_URL" -X -Atq -v ON_ERROR_STOP=1 >"$B_LOG" 2>&1 <<SQL &
 BEGIN;
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub', '$USER_ID', true);
+SELECT set_config('request.jwt.claim.sub', '$USER_ID', true) IS NOT NULL;
 SELECT public.convert_approved_estimate_to_invoice('$COMPANY_ID', '$ESTIMATE_ID');
 COMMIT;
 SQL
