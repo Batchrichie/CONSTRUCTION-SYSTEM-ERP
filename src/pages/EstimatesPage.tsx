@@ -1,7 +1,9 @@
 import { useMemo, useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
   ClipboardList,
+  FileText,
   Plus,
   Send,
   CheckCircle2,
@@ -85,8 +87,13 @@ const blankItem = {
   section_id: "",
 };
 export default function EstimatesPage() {
-  const { client, company, roleCode } = useAuth();
+  const { client, company, roleCode, permissions } = useAuth();
+  const navigate = useNavigate();
   const qc = useQueryClient();
+  const canCreateInvoice = Boolean(
+    permissions?.includes("sales_invoices.manage") ||
+      ["owner", "admin", "accountant"].includes(roleCode ?? ""),
+  );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [showAddItem, setShowAddItem] = useState(false);
@@ -506,6 +513,35 @@ export default function EstimatesPage() {
       setBusy(false);
     }
   }
+
+  async function convertToInvoiceDraft() {
+    if (!client || !company || !selected || selected.status !== "approved") return;
+    if (!window.confirm("Create a draft customer invoice from this approved estimate? The estimate will remain unchanged and no accounting entries will be posted.")) return;
+    setBusy(true);
+    setError("");
+    try {
+      const { data, error } = await client.rpc("convert_approved_estimate_to_invoice", {
+        p_company_id: company.id,
+        p_estimate_id: selected.id,
+      });
+      if (error) throw error;
+      if (typeof data !== "string" || !data) {
+        throw new Error("The conversion did not return an invoice reference.");
+      }
+      await qc.invalidateQueries({ queryKey: ["sales-invoices", company.id] });
+      navigate("/sales-invoicing", { state: { createdInvoiceId: data } });
+    } catch (c) {
+      setError(
+        c instanceof Error
+          ? c.message
+          : c && typeof c === "object" && "message" in c
+            ? String(c.message)
+            : "Could not convert estimate to invoice draft.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
   if (selected) {
     const subtotal = unitsToNumber(sumUnits(items.map((i) => i.line_total)));
     const customer = customers.find((c) => c.id === selected.customer_party_id);
@@ -539,6 +575,15 @@ export default function EstimatesPage() {
             <button className="outline-button" onClick={() => window.print()}>
               <Printer size={14} /> Print
             </button>
+            {selected.status === "approved" && canCreateInvoice && (
+              <button
+                className="primary-button"
+                disabled={busy}
+                onClick={() => void convertToInvoiceDraft()}
+              >
+                <FileText size={14} /> Convert to invoice draft
+              </button>
+            )}
             {["approved", "rejected"].includes(selected.status) && (
               <button
                 className="outline-button"
@@ -558,7 +603,7 @@ export default function EstimatesPage() {
           </p>
           <h2>{selected.title}</h2>
         </div>
-        {error && <div className="form-alert error no-print">{error}</div>}
+        {error && <div className="form-alert error no-print" role="alert">{error}</div>}
         <section className="data-panel estimate-summary">
           <div>
             <span>Customer</span>

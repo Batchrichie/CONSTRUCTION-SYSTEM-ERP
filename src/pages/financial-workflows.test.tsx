@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router-dom";
 import ProjectsPage from "./ProjectsPage";
 import ProjectBudgetsPage from "./ProjectBudgetsPage";
 import EstimatesPage from "./EstimatesPage";
@@ -68,7 +69,7 @@ function renderPage(page: ReactNode) {
   });
 
   return render(
-    <QueryClientProvider client={queryClient}>{page}</QueryClientProvider>,
+    <MemoryRouter><QueryClientProvider client={queryClient}>{page}</QueryClientProvider></MemoryRouter>,
   );
 }
 
