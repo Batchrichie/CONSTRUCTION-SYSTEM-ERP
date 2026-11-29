@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router-dom";
 import SalesInvoicesPage from "./SalesInvoicesPage";
 
 const mocks = vi.hoisted(() => ({ from: vi.fn() }));
@@ -15,9 +16,9 @@ function builder(data: unknown[] = []) {
   b.then = (resolve: (value: typeof result) => unknown, reject?: (reason: unknown) => unknown) => Promise.resolve(result).then(resolve, reject);
   return b;
 }
-function renderPage() {
+function renderPage(state?: { createdInvoiceId?: string }) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={queryClient}><SalesInvoicesPage /></QueryClientProvider>);
+  return render(<MemoryRouter initialEntries={[{ pathname: "/sales-invoicing", state }]}><QueryClientProvider client={queryClient}><SalesInvoicesPage /></QueryClientProvider></MemoryRouter>);
 }
 describe("sales invoice workspace", () => {
   beforeEach(() => { vi.clearAllMocks(); mocks.from.mockImplementation(() => builder()); });
