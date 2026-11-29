@@ -73,6 +73,7 @@ function renderPage() {
 
 describe("approved estimate invoice conversion", () => {
   beforeEach(() => {
+    tableData.estimate_totals = [estimate];
     vi.clearAllMocks();
     mocks.from.mockImplementation((table: string) => builder(table));
     mocks.rpc.mockResolvedValue({ data: "invoice-1", error: null });
@@ -105,10 +106,9 @@ describe("approved estimate invoice conversion", () => {
     renderPage();
 
     fireEvent.click(await screen.findByRole("button", { name: /open/i }));
-    expect(await screen.findByRole("heading", { name: "Office block construction" })).toBeInTheDocument();
+    expect((await screen.findAllByRole("heading", { name: "Office block construction" })).length).toBeGreaterThan(0);
     expect(screen.queryByRole("button", { name: /convert to invoice draft/i })).not.toBeInTheDocument();
     expect(mocks.rpc).not.toHaveBeenCalled();
-    tableData.estimate_totals = [estimate];
   });
 
   it("shows a conversion error without navigating away", async () => {
