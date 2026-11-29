@@ -25,7 +25,7 @@ describe("sales invoice workspace", () => {
     renderPage();
     expect(screen.getByRole("heading", { name: "Sales Invoices" })).toBeInTheDocument();
     await waitFor(() => expect(mocks.from).toHaveBeenCalledWith("sales_invoice_totals"));
-    expect(screen.getByText("No invoices found")).toBeInTheDocument();
+    expect(await screen.findByText("No invoices found")).toBeInTheDocument();
   });
   it("opens the draft invoice form and exposes its first line fields", async () => {
     renderPage();
