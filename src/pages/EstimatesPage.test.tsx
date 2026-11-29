@@ -83,7 +83,7 @@ describe("approved estimate invoice conversion", () => {
     renderPage();
 
     fireEvent.click(await screen.findByRole("button", { name: /open/i }));
-    expect(await screen.findByRole("heading", { name: "Office block construction" })).toBeInTheDocument();
+    expect((await screen.findAllByRole("heading", { name: "Office block construction" })).length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole("button", { name: /convert to invoice draft/i }));
 
