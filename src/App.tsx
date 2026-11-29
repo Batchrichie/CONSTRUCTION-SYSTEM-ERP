@@ -8,6 +8,7 @@ import AuthPage from './pages/AuthPage'
 import CompanySetupPage from './pages/CompanySetupPage'
 import PartiesPage from './pages/PartiesPage'
 import EstimatesPage from './pages/EstimatesPage'
+import SalesInvoicesPage from './pages/SalesInvoicesPage'
 import ProjectsPage from './pages/ProjectsPage'
 import ProjectCostSetupPage from './pages/ProjectCostSetupPage'
 import ProjectBudgetsPage from './pages/ProjectBudgetsPage'
@@ -71,7 +72,7 @@ export default function App() {
         <Route path="budget-vs-actual" element={<BudgetVsActualPage />} />
         <Route path="customers-suppliers" element={<PartiesPage />} />
         <Route path="estimates-boq" element={<EstimatesPage />} />
-        <Route path="sales-invoicing" element={<ModulePage />} />
+        <Route path="sales-invoicing" element={<SalesInvoicesPage />} />
         <Route path="accounting" element={<ModulePage />} />
         <Route path="procurement" element={<ModulePage />} />
         <Route path="site-operations" element={<ModulePage />} />
