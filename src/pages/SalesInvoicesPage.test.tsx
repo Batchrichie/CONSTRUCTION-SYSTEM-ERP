@@ -37,4 +37,22 @@ describe("sales invoice workspace", () => {
     expect(screen.getByLabelText("Description")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save draft invoice" })).toBeInTheDocument();
   });
+
+  it("opens the converted invoice when navigated from an estimate", async () => {
+    mocks.from.mockImplementation((table: string) => {
+      if (table === "sales_invoice_totals") return builder([{
+        invoice_id: "invoice-1", invoice_number: "INV-0001", customer_party_id: "customer-1",
+        project_id: "project-1", title: "Office block construction", invoice_date: "2026-11-29",
+        due_date: null, currency_code: "GHS", status: "draft", subtotal: 1000,
+        discount_amount: 50, tax_amount: 0, total_amount: 950,
+      }]);
+      if (table === "business_parties") return builder([{ id: "customer-1", legal_name: "Test Customer", trading_name: null }]);
+      if (table === "sales_invoice_items") return builder([{ id: "line-1", line_number: 1, description: "Concrete works", unit: "m3", quantity: 10, unit_rate: 100, line_total: 1000 }]);
+      return builder([]);
+    });
+    renderPage({ createdInvoiceId: "invoice-1" });
+    expect(await screen.findByRole("heading", { name: /INV-0001 · Office block construction/i })).toBeInTheDocument();
+    expect(await screen.findByText("Concrete works")).toBeInTheDocument();
+  });
+
 });
