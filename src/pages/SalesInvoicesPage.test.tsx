@@ -8,7 +8,7 @@ vi.mock("../contexts/AuthContext", () => ({
   useAuth: () => ({ client: { from: mocks.from }, company: { id: "company-1", base_currency: "GHS" }, permissions: ["sales_invoices.read", "sales_invoices.manage"], roleCode: "accountant" }),
 }));
 function builder(data: unknown[] = []) {
-  const result = { data, error: null }; const b: Record<string, any> = {};
+  const result = { data, error: null }; const b: Record<string, unknown> = {};
   for (const method of ["select", "eq", "order"]) b[method] = vi.fn(() => b);
   b.insert = vi.fn(() => b);
   b.single = vi.fn(() => Promise.resolve({ data: { id: "invoice-1" }, error: null }));
