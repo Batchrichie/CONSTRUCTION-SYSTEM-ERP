@@ -531,7 +531,13 @@ export default function EstimatesPage() {
       await qc.invalidateQueries({ queryKey: ["sales-invoices", company.id] });
       navigate("/sales-invoicing", { state: { createdInvoiceId: data } });
     } catch (c) {
-      setError(c instanceof Error ? c.message : "Could not convert estimate to invoice draft.");
+      setError(
+        c instanceof Error
+          ? c.message
+          : c && typeof c === "object" && "message" in c
+            ? String(c.message)
+            : "Could not convert estimate to invoice draft.",
+      );
     } finally {
       setBusy(false);
     }
@@ -597,7 +603,7 @@ export default function EstimatesPage() {
           </p>
           <h2>{selected.title}</h2>
         </div>
-        {error && <div className="form-alert error no-print">{error}</div>}
+        {error && <div className="form-alert error no-print" role="alert">{error}</div>}
         <section className="data-panel estimate-summary">
           <div>
             <span>Customer</span>
