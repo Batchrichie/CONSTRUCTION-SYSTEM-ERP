@@ -41,6 +41,7 @@ DELETE FROM public.estimate_status_history WHERE estimate_id = '$ESTIMATE_ID';
 DELETE FROM public.estimates WHERE id = '$ESTIMATE_ID';
 DELETE FROM public.business_parties WHERE id = '$PARTY_ID';
 DELETE FROM public.company_memberships WHERE company_id = '$COMPANY_ID';
+DELETE FROM public.company_reference_sequences WHERE company_id = '$COMPANY_ID';
 DELETE FROM public.companies WHERE id = '$COMPANY_ID';
 DELETE FROM auth.users WHERE id = '$USER_ID';
 SQL
