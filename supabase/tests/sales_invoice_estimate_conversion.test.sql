@@ -1,6 +1,6 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT extensions.plan(15);
+SELECT extensions.plan(16);
 
 INSERT INTO auth.users (
   id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -204,6 +204,13 @@ SELECT is(
    WHERE id='94000000-0000-4000-8000-000000000008'),
   'approved',
   'conversion leaves the approved source estimate unchanged'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.journal_entries
+   WHERE company_id='92000000-0000-4000-8000-000000000008'),
+  0,
+  'converting an estimate to a draft invoice creates no journal entries'
 );
 
 SELECT is(
