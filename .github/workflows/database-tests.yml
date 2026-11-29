@@ -38,6 +38,9 @@ jobs:
       - name: Run database regression tests
         run: supabase test db
 
+      - name: Run two-session estimate invoice conversion concurrency test
+        run: bash scripts/test-estimate-invoice-conversion-concurrency.sh
+
       - name: Run two-session estimate transition concurrency test
         run: bash scripts/test-estimate-workflow-concurrency.sh
 
