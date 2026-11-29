@@ -36,8 +36,8 @@ export default function SalesInvoicesPage() {
     if (error) throw error; return (data ?? []) as Invoice[];
   }});
   const invoices = useMemo(() => invoicesQ.data ?? [], [invoicesQ.data]);
-  const customers = customersQ.data ?? [];
-  const projects = projectsQ.data ?? [];
+  const customers = useMemo(() => customersQ.data ?? [], [customersQ.data]);
+  const projects = useMemo(() => projectsQ.data ?? [], [projectsQ.data]);
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return invoices.filter((invoice) => [invoice.invoice_number, invoice.title, customers.find((item) => item.id === invoice.customer_party_id)?.legal_name ?? ""].some((value) => value.toLowerCase().includes(q)));
