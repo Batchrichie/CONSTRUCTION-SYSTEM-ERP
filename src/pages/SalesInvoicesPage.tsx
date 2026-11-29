@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from "react";
+import { useLocation } from "react-router-dom";
 import { FileText, Plus, Search, X } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../contexts/AuthContext";
@@ -13,11 +14,15 @@ const money = (value: number, currency: string) => new Intl.NumberFormat("en-GH"
 
 export default function SalesInvoicesPage() {
   const { client, company, permissions, roleCode } = useAuth();
+  const location = useLocation();
   const qc = useQueryClient();
   const canManage = Boolean(permissions?.includes("sales_invoices.manage") || ["owner", "admin", "accountant"].includes(roleCode ?? ""));
   const [search, setSearch] = useState("");
   const [showCreate, setShowCreate] = useState(false);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(() => {
+    const state = location.state as { createdInvoiceId?: string } | null;
+    return state?.createdInvoiceId ?? null;
+  });
   const [form, setForm] = useState(blank);
   const [line, setLine] = useState({ description: "", unit: "item", quantity: "1", unit_rate: "0" });
   const [error, setError] = useState("");
