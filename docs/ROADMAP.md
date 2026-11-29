@@ -19,18 +19,18 @@ This is the working delivery plan. Work through one phase at a time, in order. A
 
 Phase 7 is the release gate proving the foundations work together under authenticated use. It is not a feature-count milestone.
 
-### 7.1 Authentication and company workspace — IN PROGRESS
+### 7.1 Authentication and company workspace — COMPLETE (user-confirmed)
 
 1. Deterministic initial sign-in rendering when Supabase configuration is missing — complete.
 2. Distinguish missing membership from failed membership/company lookup — complete.
 3. Retry transient workspace lookup failures — complete.
 4. Ignore stale lookup responses after sign-out or a newer request — complete.
-5. Verify email confirmation and password recovery with a real development user — pending manual verification.
+5. Verify email confirmation and password recovery with a real development user — complete (user confirmed signup/email flow and password-reset email delivery using the development account; redirect destination was the deployed Vercel app).
 6. Verify first-company onboarding with authenticated tests — complete (PR #41).
 7. Verify duplicate-company protection with authenticated tests — complete (PR #41; duplicate requests leave no extra company, membership or profile).
 8. Verify role changes and suspended membership behaviour — complete (PR #42; owners can change ordinary member roles, and suspension immediately revokes workspace access).
 
-**Next work:** complete the real-user email confirmation and password recovery check. The reset UI and recovery event have automated coverage in PR #40, but hosted email delivery and the configured redirect allow-list still require a real development account and inbox verification.
+The user confirmed this real-user check complete in November 2026. Do not reopen it unless a new authentication defect is reported.
 
 ### 7.2 Accounting controls — COMPLETE (PRs #44–#52)
 
@@ -67,7 +67,7 @@ PR #38 includes the overhead ledger correction migration and regression tests. C
 5. Revision cloning preserves source estimate and BOQ sections/items without duplication or loss — pending final verification.
 6. Concurrent revision creation cannot generate duplicate revision numbers — pending final verification.
 
-### 7.5 Security, quality and production readiness — NOT STARTED / PARTIALLY COVERED
+### 7.5 Security, quality and production readiness — REVIEWED WITH EXPLICIT DEFERRALS
 
 1. Cross-company isolation and role-specific access using at least two authenticated users — accounting membership isolation regression coverage exists (PR #37); broaden to all relevant data surfaces and roles.
 2. Review grants, RLS policies, SECURITY DEFINER functions and exposed views.
@@ -79,17 +79,26 @@ PR #38 includes the overhead ledger correction migration and regression tests. C
 
 ### Phase 7 exit gate
 
-Do not begin Phase 8 until 7.1–7.5 have been reviewed against evidence, required automated tests pass, manual/dashboard actions are recorded, and production-readiness risks are understood. Phase 7.2 accounting controls and Phase 7.3 project cost controls are complete. The next immediate workstream is **7.1**, starting with the real-user email confirmation/password recovery verification; after that, continue the remaining 7.4 commercial workflow and 7.5 security/release-readiness checks.
+The roadmap was not updated as the user-directed work progressed. The user explicitly authorized transition into Phase 8 after the Phase 7 work and merges. Phase 7.1's real-user email/password-recovery check is user-confirmed complete; Phase 7.2 and 7.3 are complete. The user explicitly deferred authenticated browser tests (PR #64 was closed unmerged) and asked to skip the leaked-password protection dashboard item. PR #65 merged the backup/recovery runbook. Treat those two user-directed deferrals as recorded exceptions, not as permission to silently re-open Phase 7 or block the current Phase 8 work. Continue to preserve all security controls and keep production readiness work visible for later review.
 
 ## Part B — Product delivery after Phase 7
 
 These are the planned feature phases. Their detailed scope and acceptance criteria will be refined before each phase begins.
 
-### Phase 8 — Sales, invoicing and accounts receivable
-- Quotations and sales orders where appropriate.
-- Customer invoices, credit notes, receipts and allocations.
-- Receivables ageing, customer statements and invoice numbering.
-- Posting to the general ledger with period, tax, permission and idempotency controls.
+### Phase 8 — Sales, invoicing and accounts receivable — IN PROGRESS
+
+Follow these implementation slices in order. Each slice requires scoped acceptance criteria, automated tests, passing CI and a reviewed merge before the next slice begins.
+
+1. **8.1 Customer invoice draft data foundation — COMPLETE (PR #66; merge `bb85e658285b433a945fe4cf2aff664c21712d7f`).** Company-scoped invoice header, line items, automatic INV numbering, four-decimal line calculations, draft-only access controls, status history and pgTAP coverage. Drafts do not post to the ledger or recognise revenue.
+2. **8.2 Customer invoice workspace — COMPLETE (PR #67; merge `8700c221c13d1d09e88d19cd2f6c2baa1849c488`).** Invoice register/search, draft entry, customer/project selection, line entry, totals and detail view. Frontend tests, database regression/concurrency checks and Vercel preview passed.
+3. **8.3 Quotation/approved-estimate to invoice workflow — NEXT.** Reuse the existing Estimates/BOQ workflow as the quotation source; do not create a duplicate quotation module. Verify approved-estimate eligibility, customer/project/contract linkage and BOQ-to-invoice line mapping. Define whether a distinct sales-order state is genuinely needed for the construction workflow before implementing it; do not add sales orders merely to duplicate approved estimates. Conversion must create a draft invoice only, preserve source estimate data and be safe against duplicate/concurrent conversion.
+4. **8.4 Invoice issue and cancellation lifecycle.** Add controlled, permission-checked and audited transitions. On issue, validate customer, invoice lines/totals, linked project/contract, tax configuration, fiscal period and account mapping; create the receivable posting through the existing journal engine with idempotency and concurrency protection. Use the configured Trade Receivables control account; do not recognise construction revenue automatically just because an invoice is issued. Cancellation must use a safe, auditable reversal/credit process and never delete posted history.
+5. **8.5 Customer receipts and allocations.** Record cash/bank/MoMo receipts, allocate partially or fully to invoices, handle unallocated receipts and overpayments, and reconcile receipt postings to the general ledger. Do not permit duplicate allocation or over-allocation.
+6. **8.6 Credit notes and adjustments.** Link credit notes to original invoices, validate amounts and reasons, enforce period and permission controls, and post reversals/adjustments atomically without rewriting original invoices.
+7. **8.7 Receivables ageing, customer statements and reconciliation.** Provide ageing buckets, customer statements, invoice/receipt drill-down and AR subledger-to-GL reconciliation with tests for partial payments, credits, unapplied receipts and period cut-offs.
+8. **8.8 Sales reporting and release checks.** Add useful sales/receivables summaries and end-to-end regression coverage; document any tax configuration dependencies. Ghana tax rates must be effective-dated and verified against current requirements—never hard-code assumed rates.
+
+**Accounting boundaries:** invoice draft creation is non-posting; invoice issue, receipt, allocation and construction revenue recognition are distinct events. Apply the existing accrual accounting, company isolation, RLS, permission, open-period, balanced-journal, idempotency and audit-history rules. No live Supabase migration or dashboard change without explicit user approval.
 
 ### Phase 9 — Purchases and accounts payable
 - Supplier bills, debit notes/credit notes and supplier payments.
