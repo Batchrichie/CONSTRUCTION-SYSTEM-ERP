@@ -1,0 +1,120 @@
+import { useMemo, useState, type FormEvent } from "react";
+import { FileText, Plus, Search, X } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "../contexts/AuthContext";
+import Modal from "../components/Modal";
+
+type Customer = { id: string; legal_name: string; trading_name: string | null };
+type Project = { id: string; name: string; project_code: string; customer_party_id: string | null; currency_code: string };
+type Invoice = { invoice_id: string; invoice_number: string; customer_party_id: string; project_id: string | null; title: string; invoice_date: string; due_date: string | null; currency_code: string; status: "draft" | "issued" | "cancelled"; subtotal: number; discount_amount: number; tax_amount: number; total_amount: number };
+type InvoiceLine = { id: string; line_number: number; description: string; unit: string; quantity: number; unit_rate: number; line_total: number };
+const blank = { customer_party_id: "", project_id: "", title: "", invoice_date: new Date().toISOString().slice(0,10), due_date: "", currency_code: "GHS", description: "", unit: "item", quantity: "1", unit_rate: "0", discount_amount: "0", tax_amount: "0" };
+const money = (value: number, currency: string) => new Intl.NumberFormat("en-GH", { style: "currency", currency, minimumFractionDigits: 2 }).format(Number(value || 0));
+
+export default function SalesInvoicesPage() {
+  const { client, company, permissions, roleCode } = useAuth();
+  const qc = useQueryClient();
+  const canManage = Boolean(permissions?.includes("sales_invoices.manage") || ["owner", "admin", "accountant"].includes(roleCode ?? ""));
+  const [search, setSearch] = useState("");
+  const [showCreate, setShowCreate] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [form, setForm] = useState(blank);
+  const [line, setLine] = useState({ description: "", unit: "item", quantity: "1", unit_rate: "0" });
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const customersQ = useQuery({ queryKey: ["sales-invoice-customers", company?.id], enabled: Boolean(client && company && canManage), queryFn: async () => {
+    const { data, error } = await client!.from("business_parties").select("id,legal_name,trading_name").eq("company_id", company!.id).eq("is_customer", true).eq("status", "active").order("legal_name");
+    if (error) throw error; return (data ?? []) as Customer[];
+  }});
+  const projectsQ = useQuery({ queryKey: ["sales-invoice-projects", company?.id], enabled: Boolean(client && company && canManage), queryFn: async () => {
+    const { data, error } = await client!.from("projects").select("id,name,project_code,customer_party_id,currency_code").eq("company_id", company!.id).order("name");
+    if (error) throw error; return (data ?? []) as Project[];
+  }});
+  const invoicesQ = useQuery({ queryKey: ["sales-invoices", company?.id], enabled: Boolean(client && company), queryFn: async () => {
+    const { data, error } = await client!.from("sales_invoice_totals").select("*").eq("company_id", company!.id).order("invoice_date", { ascending: false });
+    if (error) throw error; return (data ?? []) as Invoice[];
+  }});
+  const invoices = useMemo(() => invoicesQ.data ?? [], [invoicesQ.data]);
+  const customers = customersQ.data ?? [];
+  const projects = projectsQ.data ?? [];
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return invoices.filter((invoice) => [invoice.invoice_number, invoice.title, customers.find((item) => item.id === invoice.customer_party_id)?.legal_name ?? ""].some((value) => value.toLowerCase().includes(q)));
+  }, [invoices, search, customers]);
+  const selected = invoices.find((invoice) => invoice.invoice_id === selectedId) ?? null;
+  const linesQ = useQuery({ queryKey: ["sales-invoice-lines", company?.id, selectedId], enabled: Boolean(client && company && selectedId), queryFn: async () => {
+    const { data, error } = await client!.from("sales_invoice_items").select("id,line_number,description,unit,quantity,unit_rate,line_total").eq("company_id", company!.id).eq("invoice_id", selectedId!).order("line_number");
+    if (error) throw error; return (data ?? []) as InvoiceLine[];
+  }});
+
+  async function refresh() {
+    if (!company) return;
+    await Promise.all([qc.invalidateQueries({ queryKey: ["sales-invoices", company.id] }), qc.invalidateQueries({ queryKey: ["sales-invoice-lines", company.id, selectedId] })]);
+  }
+  async function createDraft(event: FormEvent) {
+    event.preventDefault();
+    if (!client || !company) return;
+    if (!/^\d+(\.\d{1,4})?$/.test(form.quantity) || !/^\d+(\.\d{1,4})?$/.test(form.unit_rate) || Number(form.quantity) <= 0 || Number(form.unit_rate) < 0) {
+      setError("Enter a positive quantity and a non-negative rate, using no more than four decimal places."); return;
+    }
+    if (!form.description.trim()) { setError("Add at least one invoice line description."); return; }
+    setBusy(true); setError("");
+    try {
+      const { data, error: headerError } = await client.from("sales_invoices").insert({
+        company_id: company.id, customer_party_id: form.customer_party_id, project_id: form.project_id || null,
+        title: form.title.trim(), invoice_date: form.invoice_date, due_date: form.due_date || null,
+        currency_code: form.currency_code, discount_amount: form.discount_amount, tax_amount: form.tax_amount,
+      }).select("id").single();
+      if (headerError) throw headerError;
+      const { error: lineError } = await client.from("sales_invoice_items").insert({
+        company_id: company.id, invoice_id: data.id, line_number: 1, description: form.description.trim(),
+        unit: form.unit.trim() || "item", quantity: form.quantity, unit_rate: form.unit_rate,
+      });
+      setSelectedId(data.id);
+      if (lineError) throw new Error("The draft header was saved, but its first line was not. Open the draft and add the line. " + lineError.message);
+      setShowCreate(false); setForm(blank); await refresh();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not create invoice draft."); }
+    finally { setBusy(false); }
+  }
+  async function addLine(event: FormEvent) {
+    event.preventDefault();
+    if (!client || !company || !selected || selected.status !== "draft") return;
+    if (!line.description.trim() || !/^\d+(\.\d{1,4})?$/.test(line.quantity) || !/^\d+(\.\d{1,4})?$/.test(line.unit_rate) || Number(line.quantity) <= 0 || Number(line.unit_rate) < 0) {
+      setError("Enter a description, positive quantity and non-negative rate with up to four decimals."); return;
+    }
+    setBusy(true); setError("");
+    try {
+      const nextNumber = (linesQ.data ?? []).reduce((max, item) => Math.max(max, item.line_number), 0) + 1;
+      const { error } = await client.from("sales_invoice_items").insert({ company_id: company.id, invoice_id: selected.invoice_id, line_number: nextNumber, description: line.description.trim(), unit: line.unit.trim() || "item", quantity: line.quantity, unit_rate: line.unit_rate });
+      if (error) throw error;
+      setLine({ description: "", unit: "item", quantity: "1", unit_rate: "0" }); await refresh();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not add invoice line."); }
+    finally { setBusy(false); }
+  }
+
+  return <div className="page-content">
+    {showCreate && <Modal title="Create customer invoice" description="Save a draft invoice. It will not post to the general ledger or recognise revenue." eyebrow="SALES / RECEIVABLES" size="large" onClose={() => setShowCreate(false)} closeDisabled={busy}>
+      <form className="contact-form" onSubmit={createDraft}>
+        <label>Customer<select required value={form.customer_party_id} onChange={(e) => setForm({ ...form, customer_party_id: e.target.value })}><option value="">Select customer</option>{customers.map((customer) => <option key={customer.id} value={customer.id}>{customer.legal_name}</option>)}</select></label>
+        <label>Project (optional)<select value={form.project_id} onChange={(e) => { const project = projects.find((item) => item.id === e.target.value); setForm({ ...form, project_id: e.target.value, currency_code: project?.currency_code || form.currency_code }); }}><option value="">No project selected</option>{projects.filter((project) => !form.customer_party_id || !project.customer_party_id || project.customer_party_id === form.customer_party_id).map((project) => <option key={project.id} value={project.id}>{project.project_code} · {project.name}</option>)}</select></label>
+        <label>Invoice title<input required minLength={2} maxLength={200} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></label>
+        <div className="form-grid"><label>Invoice date<input type="date" required value={form.invoice_date} onChange={(e) => setForm({ ...form, invoice_date: e.target.value })} /></label><label>Due date<input type="date" min={form.invoice_date} value={form.due_date} onChange={(e) => setForm({ ...form, due_date: e.target.value })} /></label></div>
+        <div className="form-grid"><label>Currency<input required maxLength={3} value={form.currency_code} onChange={(e) => setForm({ ...form, currency_code: e.target.value.toUpperCase() })} /></label><label>Discount amount<input inputMode="decimal" value={form.discount_amount} onChange={(e) => setForm({ ...form, discount_amount: e.target.value })} /></label><label>Tax amount<input inputMode="decimal" value={form.tax_amount} onChange={(e) => setForm({ ...form, tax_amount: e.target.value })} /></label></div>
+        <h3>First invoice line</h3><label>Description<input required value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></label>
+        <div className="form-grid"><label>Unit<input value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })} /></label><label>Quantity<input required inputMode="decimal" value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })} /></label><label>Unit rate<input required inputMode="decimal" value={form.unit_rate} onChange={(e) => setForm({ ...form, unit_rate: e.target.value })} /></label></div>
+        {error && <div className="form-alert error" role="alert">{error}</div>}
+        <div className="modal-actions"><button type="button" className="outline-button" onClick={() => setShowCreate(false)} disabled={busy}>Cancel</button><button className="primary-button" disabled={busy || !canManage}>{busy ? "Saving…" : "Save draft invoice"}</button></div>
+      </form>
+    </Modal>}
+    <div className="page-heading"><div><p className="eyebrow">SALES / RECEIVABLES</p><h1>Sales Invoices</h1><p className="page-subtitle">Create and manage customer invoice drafts.</p></div>{canManage && <button className="primary-button" onClick={() => { setError(""); setShowCreate(true); }}><Plus size={16} /> New invoice</button>}</div>
+    <div className="toolbar"><label className="search-field"><Search size={16} /><input aria-label="Search invoices" placeholder="Search invoice, customer or title" value={search} onChange={(e) => setSearch(e.target.value)} /></label></div>
+    {invoicesQ.isLoading ? <p>Loading invoices…</p> : invoicesQ.error ? <div className="form-alert error" role="alert">{(invoicesQ.error as Error).message}</div> : filtered.length === 0 ? <div className="empty-state"><FileText size={28} /><h2>No invoices found</h2><p>Create a draft invoice to start recording customer billings.</p></div> : <div className="table-wrap"><table className="data-table"><thead><tr><th>Invoice</th><th>Customer</th><th>Date</th><th>Due date</th><th>Status</th><th className="numeric">Amount</th></tr></thead><tbody>{filtered.map((invoice) => <tr key={invoice.invoice_id} className={selectedId === invoice.invoice_id ? "selected-row" : ""} onClick={() => setSelectedId(invoice.invoice_id)}><td><button className="text-button" onClick={() => setSelectedId(invoice.invoice_id)}>{invoice.invoice_number}</button><small>{invoice.title}</small></td><td>{customers.find((customer) => customer.id === invoice.customer_party_id)?.legal_name ?? "Customer"}</td><td>{invoice.invoice_date}</td><td>{invoice.due_date ?? "—"}</td><td><span className={"status-pill status-" + invoice.status}>{invoice.status}</span></td><td className="numeric">{money(invoice.total_amount, invoice.currency_code)}</td></tr>)}</tbody></table></div>}
+    {selected && <section className="detail-panel"><div className="detail-heading"><div><p className="eyebrow">INVOICE DETAILS</p><h2>{selected.invoice_number} · {selected.title}</h2><p>{customers.find((customer) => customer.id === selected.customer_party_id)?.legal_name ?? "Customer"} · {selected.status}</p></div><button className="icon-button" aria-label="Close invoice details" onClick={() => setSelectedId(null)}><X size={16} /></button></div>
+      <div className="table-wrap"><table className="data-table"><thead><tr><th>Description</th><th>Qty</th><th>Rate</th><th className="numeric">Line total</th></tr></thead><tbody>{(linesQ.data ?? []).map((item) => <tr key={item.id}><td>{item.description}</td><td>{item.quantity} {item.unit}</td><td>{money(item.unit_rate, selected.currency_code)}</td><td className="numeric">{money(item.line_total, selected.currency_code)}</td></tr>)}</tbody></table></div>
+      <div className="invoice-total"><span>Subtotal</span><strong>{money(selected.subtotal, selected.currency_code)}</strong><span>Discount</span><strong>{money(selected.discount_amount, selected.currency_code)}</strong><span>Tax</span><strong>{money(selected.tax_amount, selected.currency_code)}</strong><span>Total</span><strong>{money(selected.total_amount, selected.currency_code)}</strong></div>
+      {selected.status === "draft" && canManage && <form className="inline-form" onSubmit={addLine}><h3>Add another line</h3><label>Description<input required value={line.description} onChange={(e) => setLine({ ...line, description: e.target.value })} /></label><label>Unit<input value={line.unit} onChange={(e) => setLine({ ...line, unit: e.target.value })} /></label><label>Quantity<input required value={line.quantity} onChange={(e) => setLine({ ...line, quantity: e.target.value })} /></label><label>Rate<input required value={line.unit_rate} onChange={(e) => setLine({ ...line, unit_rate: e.target.value })} /></label><button className="outline-button" disabled={busy}>Add line</button></form>}
+      {error && <div className="form-alert error" role="alert">{error}</div>}
+    </section>}
+  </div>;
+}
