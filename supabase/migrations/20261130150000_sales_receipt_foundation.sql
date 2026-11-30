@@ -154,22 +154,28 @@ BEGIN
       USING errcode='23514';
   END IF;
 
-  IF TG_OP='UPDATE' AND old.status<>'draft' THEN
-    RAISE EXCEPTION 'Only draft customer receipts can be edited'
-      USING errcode='23514';
-  END IF;
-
-  IF TG_OP='UPDATE' AND new.status IS DISTINCT FROM old.status
-     AND NOT EXISTS (
-       SELECT 1 FROM private.sales_receipt_lifecycle_context c
-       WHERE c.transaction_id=txid_current()
-         AND c.company_id=new.company_id
-         AND c.receipt_id=new.id
-         AND c.actor_user_id=auth.uid()
-         AND c.target_status=new.status
-     ) THEN
-    RAISE EXCEPTION 'Receipt status can only change through the controlled receipt lifecycle'
-      USING errcode='42501';
+  IF TG_OP='UPDATE' THEN
+    IF new.status IS DISTINCT FROM old.status THEN
+      IF NOT EXISTS (
+        SELECT 1 FROM private.sales_receipt_lifecycle_context c
+        WHERE c.transaction_id=txid_current()
+          AND c.company_id=new.company_id
+          AND c.receipt_id=new.id
+          AND c.actor_user_id=auth.uid()
+          AND c.target_status=new.status
+      ) THEN
+        RAISE EXCEPTION 'Receipt status can only change through the controlled receipt lifecycle'
+          USING errcode='42501';
+      END IF;
+      IF (to_jsonb(new)-'status'-'updated_at') IS DISTINCT FROM
+         (to_jsonb(old)-'status'-'updated_at') THEN
+        RAISE EXCEPTION 'Receipt details cannot be changed during a lifecycle transition'
+          USING errcode='23514';
+      END IF;
+    ELSIF old.status<>'draft' THEN
+      RAISE EXCEPTION 'Only draft customer receipts can be edited'
+        USING errcode='23514';
+    END IF;
   END IF;
 
   RETURN new;
