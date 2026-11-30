@@ -55,4 +55,48 @@ describe("sales invoice workspace", () => {
     expect(await screen.findByText("Concrete works")).toBeInTheDocument();
   });
 
+  it("issues a draft invoice through the controlled RPC", async () => {
+    mocks.from.mockImplementation((table: string) => {
+      if (table === "sales_invoice_totals") return builder([{
+        invoice_id: "invoice-1", invoice_number: "INV-0001", customer_party_id: "customer-1",
+        project_id: null, title: "Test invoice", invoice_date: "2026-11-30",
+        due_date: null, currency_code: "GHS", status: "draft", subtotal: 200,
+        discount_amount: 0, tax_amount: 0, total_amount: 200,
+      }]);
+      if (table === "business_parties") return builder([{ id: "customer-1", legal_name: "Test Customer", trading_name: null }]);
+      if (table === "sales_invoice_items") return builder([{ id: "line-1", line_number: 1, description: "Concrete works", unit: "m3", quantity: 2, unit_rate: 100, line_total: 200 }]);
+      return builder([]);
+    });
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "INV-0001" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Issue invoice" }));
+    await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith("issue_sales_invoice", {
+      p_company_id: "company-1", p_invoice_id: "invoice-1",
+    }));
+    expect(await screen.findByRole("status")).toHaveTextContent("JRN-2026-000001");
+  });
+
+  it("cancels an issued invoice only after collecting a reason", async () => {
+    mocks.from.mockImplementation((table: string) => {
+      if (table === "sales_invoice_totals") return builder([{
+        invoice_id: "invoice-1", invoice_number: "INV-0001", customer_party_id: "customer-1",
+        project_id: null, title: "Test invoice", invoice_date: "2026-11-30",
+        due_date: null, currency_code: "GHS", status: "issued", subtotal: 200,
+        discount_amount: 0, tax_amount: 0, total_amount: 200,
+      }]);
+      if (table === "business_parties") return builder([{ id: "customer-1", legal_name: "Test Customer", trading_name: null }]);
+      if (table === "sales_invoice_items") return builder([{ id: "line-1", line_number: 1, description: "Concrete works", unit: "m3", quantity: 2, unit_rate: 100, line_total: 200 }]);
+      return builder([]);
+    });
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "INV-0001" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel invoice" }));
+    fireEvent.change(screen.getByLabelText("Reason for cancellation"), { target: { value: "Client requested cancellation" } });
+    fireEvent.click(screen.getByRole("button", { name: "Confirm cancellation" }));
+    await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith("cancel_sales_invoice", expect.objectContaining({
+      p_company_id: "company-1", p_invoice_id: "invoice-1", p_reason: "Client requested cancellation",
+    })));
+    expect(await screen.findByRole("status")).toHaveTextContent("Invoice cancelled");
+  });
+
 });
