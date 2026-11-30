@@ -136,7 +136,7 @@ SELECT set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000028'
 SELECT extensions.throws_ok(
  $ SELECT public.reverse_journal_entry(
    (SELECT posted_journal_entry_id FROM public.sales_receipts WHERE id='96000000-0000-4000-8000-000000000028'),
-   date '2026-06-20','Manual reversal outside receipt cancellation') $$,
+   date '2026-06-20','Manual reversal outside receipt cancellation') $,
  '42501','Customer receipt journals can only be reversed through receipt cancellation',
  'generic journal reversal cannot bypass receipt cancellation'
 );
