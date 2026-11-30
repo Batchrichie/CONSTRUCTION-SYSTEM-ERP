@@ -164,17 +164,17 @@ SELECT extensions.throws_ok(
  'cancellation requires a meaningful reason'
 );
 SELECT extensions.throws_ok(
- $ SELECT public.reverse_journal_entry(
+ $$ SELECT public.reverse_journal_entry(
    (SELECT issued_journal_entry_id FROM public.sales_invoices
     WHERE id=(SELECT invoice_id FROM _phase84_invoices WHERE kind='valid')),
-   date '2026-01-20','Manual reversal outside invoice cancellation') $,
+   date '2026-01-20','Manual reversal outside invoice cancellation') $$,
  'P0001','Sales invoice journals can only be reversed through invoice cancellation',
  'generic journal reversal cannot bypass the invoice cancellation lifecycle'
 );
 
 SELECT extensions.lives_ok(
- $ SELECT public.cancel_sales_invoice('92000000-0000-4000-8000-000000000014',
-   (SELECT invoice_id FROM _phase84_invoices WHERE kind='valid'),date '2026-01-20','Client billing cancelled') $,
+ $$ SELECT public.cancel_sales_invoice('92000000-0000-4000-8000-000000000014',
+   (SELECT invoice_id FROM _phase84_invoices WHERE kind='valid'),date '2026-01-20','Client billing cancelled') $$,
  'an authorised accountant can cancel an issued invoice through reversal'
 );
 RESET ROLE;
