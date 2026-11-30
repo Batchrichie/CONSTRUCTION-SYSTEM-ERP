@@ -23,12 +23,14 @@ cleanup() {
   psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 <<SQL >/dev/null
 DELETE FROM public.audit_logs WHERE company_id='$COMPANY_ID';
 DELETE FROM public.sales_receipt_allocations WHERE company_id='$COMPANY_ID';
+UPDATE public.sales_receipts SET posted_journal_entry_id=NULL WHERE company_id='$COMPANY_ID';
 ALTER TABLE public.sales_receipt_status_history DISABLE TRIGGER USER;
 DELETE FROM public.sales_receipt_status_history WHERE company_id='$COMPANY_ID';
 ALTER TABLE public.sales_receipt_status_history ENABLE TRIGGER USER;
 ALTER TABLE public.sales_receipts DISABLE TRIGGER USER;
 DELETE FROM public.sales_receipts WHERE company_id='$COMPANY_ID';
 ALTER TABLE public.sales_receipts ENABLE TRIGGER USER;
+UPDATE public.sales_invoices SET issued_journal_entry_id=NULL,cancellation_journal_entry_id=NULL WHERE company_id='$COMPANY_ID';
 DELETE FROM public.sales_invoice_status_history WHERE company_id='$COMPANY_ID';
 ALTER TABLE public.sales_invoice_items DISABLE TRIGGER USER;
 DELETE FROM public.sales_invoice_items WHERE company_id='$COMPANY_ID';
