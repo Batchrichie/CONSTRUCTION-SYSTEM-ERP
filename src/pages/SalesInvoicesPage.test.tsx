@@ -4,9 +4,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import SalesInvoicesPage from "./SalesInvoicesPage";
 
-const mocks = vi.hoisted(() => ({ from: vi.fn() }));
+const mocks = vi.hoisted(() => ({ from: vi.fn(), rpc: vi.fn() }));
 vi.mock("../contexts/AuthContext", () => ({
-  useAuth: () => ({ client: { from: mocks.from }, company: { id: "company-1", base_currency: "GHS" }, permissions: ["sales_invoices.read", "sales_invoices.manage"], roleCode: "accountant" }),
+  useAuth: () => ({ client: { from: mocks.from, rpc: mocks.rpc }, company: { id: "company-1", base_currency: "GHS" }, permissions: ["sales_invoices.read", "sales_invoices.manage"], roleCode: "accountant" }),
 }));
 function builder(data: unknown[] = []) {
   const result = { data, error: null }; const b: Record<string, unknown> = {};
@@ -21,7 +21,7 @@ function renderPage(state?: { createdInvoiceId?: string }) {
   return render(<MemoryRouter initialEntries={[{ pathname: "/sales-invoicing", state }]}><QueryClientProvider client={queryClient}><SalesInvoicesPage /></QueryClientProvider></MemoryRouter>);
 }
 describe("sales invoice workspace", () => {
-  beforeEach(() => { vi.clearAllMocks(); mocks.from.mockImplementation(() => builder()); });
+  beforeEach(() => { vi.clearAllMocks(); mocks.from.mockImplementation(() => builder()); mocks.rpc.mockResolvedValue({ data: "JRN-2026-000001", error: null }); });
   it("loads the invoice register from the company-scoped totals view", async () => {
     renderPage();
     expect(screen.getByRole("heading", { name: "Sales Invoices" })).toBeInTheDocument();
