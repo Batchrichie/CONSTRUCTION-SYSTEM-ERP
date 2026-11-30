@@ -76,19 +76,19 @@ SELECT extensions.is(
  'repeating an identical allocation request returns the original allocation id'
 );
 SELECT extensions.lives_ok(
- $alloc$ SELECT public.allocate_sales_receipt('92000000-0000-4000-8000-000000000044','97000000-0000-4000-8000-000000000044','96000000-0000-4000-8000-000000000044',40,'phase853-alloc-002') $ $alloc$,
+ $alloc$ SELECT public.allocate_sales_receipt('92000000-0000-4000-8000-000000000044','97000000-0000-4000-8000-000000000044','96000000-0000-4000-8000-000000000044',40,'phase853-alloc-002') $alloc$,
  'a partial receipt can complete the invoice using a second allocation'
 );
 SELECT extensions.lives_ok(
- $alloc$ SELECT public.allocate_sales_receipt('92000000-0000-4000-8000-000000000044','97000000-0000-4000-8000-000000000044','96000000-0000-4000-8000-000000000045',50,'phase853-alloc-003') $ $alloc$,
+ $alloc$ SELECT public.allocate_sales_receipt('92000000-0000-4000-8000-000000000044','97000000-0000-4000-8000-000000000044','96000000-0000-4000-8000-000000000045',50,'phase853-alloc-003') $alloc$,
  'one receipt can be split across multiple invoices'
 );
 SELECT extensions.lives_ok(
- $alloc$ SELECT public.allocate_sales_receipt('92000000-0000-4000-8000-000000000044','97000000-0000-4000-8000-000000000045','96000000-0000-4000-8000-000000000045',100,'phase853-alloc-004') $ $alloc$,
+ $alloc$ SELECT public.allocate_sales_receipt('92000000-0000-4000-8000-000000000044','97000000-0000-4000-8000-000000000045','96000000-0000-4000-8000-000000000045',100,'phase853-alloc-004') $alloc$,
  'multiple receipts can be applied to the same invoice'
 );
 SELECT extensions.lives_ok(
- $alloc$ SELECT public.allocate_sales_receipt('92000000-0000-4000-8000-000000000044','97000000-0000-4000-8000-000000000046','96000000-0000-4000-8000-000000000046',100,'phase853-alloc-005') $ $alloc$,
+ $alloc$ SELECT public.allocate_sales_receipt('92000000-0000-4000-8000-000000000044','97000000-0000-4000-8000-000000000046','96000000-0000-4000-8000-000000000046',100,'phase853-alloc-005') $alloc$,
  'an overpayment can be partially allocated while leaving an unapplied balance'
 );
 SELECT extensions.is(
@@ -104,17 +104,17 @@ SELECT extensions.is(
  50::numeric,'partial and multiple receipt allocations reduce invoice outstanding balance correctly'
 );
 SELECT extensions.throws_ok(
- $alloc$ SELECT public.allocate_sales_receipt('92000000-0000-4000-8000-000000000044','97000000-0000-4000-8000-000000000044','96000000-0000-4000-8000-000000000044',1,'phase853-alloc-over-1') $ $alloc$,
+ $alloc$ SELECT public.allocate_sales_receipt('92000000-0000-4000-8000-000000000044','97000000-0000-4000-8000-000000000044','96000000-0000-4000-8000-000000000044',1,'phase853-alloc-over-1') $alloc$,
  '23514','Allocation exceeds the receipt unallocated balance',
  'allocation cannot exceed the receipt amount'
 );
 SELECT extensions.throws_ok(
- $alloc$ SELECT public.allocate_sales_receipt('92000000-0000-4000-8000-000000000044','97000000-0000-4000-8000-000000000045','96000000-0000-4000-8000-000000000045',51,'phase853-alloc-over-2') $ $alloc$,
+ $alloc$ SELECT public.allocate_sales_receipt('92000000-0000-4000-8000-000000000044','97000000-0000-4000-8000-000000000045','96000000-0000-4000-8000-000000000045',51,'phase853-alloc-over-2') $alloc$,
  '23514','Allocation exceeds the invoice outstanding balance',
  'allocation cannot exceed invoice outstanding amount'
 );
 SELECT extensions.throws_ok(
- $alloc$ SELECT public.allocate_sales_receipt('92000000-0000-4000-8000-000000000044','97000000-0000-4000-8000-000000000044','96000000-0000-4000-8000-000000000047',10,'phase853-alloc-wrong-customer') $ $alloc$,
+ $alloc$ SELECT public.allocate_sales_receipt('92000000-0000-4000-8000-000000000044','97000000-0000-4000-8000-000000000044','96000000-0000-4000-8000-000000000047',10,'phase853-alloc-wrong-customer') $alloc$,
  '23514','Receipt and invoice must belong to the same customer',
  'receipt cannot be allocated to another customer invoice'
 );
@@ -149,7 +149,7 @@ SELECT extensions.throws_ok(
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000045',true);
 SELECT extensions.throws_ok(
- $alloc$ SELECT public.allocate_sales_receipt('92000000-0000-4000-8000-000000000044','97000000-0000-4000-8000-000000000044','96000000-0000-4000-8000-000000000046',1,'phase853-viewer-allocate') $ $alloc$,
+ $alloc$ SELECT public.allocate_sales_receipt('92000000-0000-4000-8000-000000000044','97000000-0000-4000-8000-000000000044','96000000-0000-4000-8000-000000000046',1,'phase853-viewer-allocate') $alloc$,
  '42501','You do not have permission to allocate customer receipts for this company',
  'viewer cannot allocate customer receipts'
 );
