@@ -72,6 +72,58 @@ FOR EACH ROW
 WHEN (old.status IS DISTINCT FROM new.status)
 EXECUTE FUNCTION private.record_sales_invoice_status_update();
 
+-- Generic journal reversal must not bypass the invoice cancellation lifecycle.
+-- This transaction-scoped private context is written only by the invoice-cancel RPC.
+CREATE TABLE private.sales_invoice_reversal_context (
+  transaction_id bigint NOT NULL,
+  company_id uuid NOT NULL,
+  invoice_id uuid NOT NULL,
+  actor_user_id uuid NOT NULL,
+  PRIMARY KEY(transaction_id,company_id,invoice_id)
+);
+REVOKE ALL ON private.sales_invoice_reversal_context FROM public,anon,authenticated;
+
+CREATE OR REPLACE FUNCTION private.guard_sales_invoice_journal_reversal()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $
+DECLARE
+  v_source_module text;
+  v_source_type text;
+  v_source_id uuid;
+BEGIN
+  IF new.reversal_of_journal_id IS NULL THEN
+    RETURN new;
+  END IF;
+
+  SELECT j.source_module,j.source_type,j.source_id
+  INTO v_source_module,v_source_type,v_source_id
+  FROM public.journal_entries j
+  WHERE j.company_id=new.company_id AND j.id=new.reversal_of_journal_id;
+
+  IF v_source_module='sales_invoices' AND v_source_type='invoice_issue'
+     AND NOT EXISTS (
+       SELECT 1 FROM private.sales_invoice_reversal_context c
+       WHERE c.transaction_id=txid_current()
+         AND c.company_id=new.company_id
+         AND c.invoice_id=v_source_id
+         AND c.actor_user_id=auth.uid()
+     ) THEN
+    RAISE EXCEPTION 'Sales invoice journals can only be reversed through invoice cancellation';
+  END IF;
+  RETURN new;
+END;
+$;
+
+REVOKE ALL ON FUNCTION private.guard_sales_invoice_journal_reversal()
+  FROM public,anon,authenticated;
+
+CREATE TRIGGER journal_entries_guard_sales_invoice_reversal
+BEFORE INSERT ON public.journal_entries
+FOR EACH ROW EXECUTE FUNCTION private.guard_sales_invoice_journal_reversal();
+
 CREATE OR REPLACE FUNCTION private.issue_sales_invoice(
   p_company_id uuid,
   p_invoice_id uuid
@@ -334,9 +386,19 @@ BEGIN
     IF v_invoice.issued_journal_entry_id IS NULL THEN
       RAISE EXCEPTION 'Issued invoice is missing its original posted journal';
     END IF;
+    INSERT INTO private.sales_invoice_reversal_context(
+      transaction_id,company_id,invoice_id,actor_user_id
+    ) VALUES(txid_current(),p_company_id,p_invoice_id,v_user_id)
+    ON CONFLICT(transaction_id,company_id,invoice_id) DO NOTHING;
+
     v_reversal_number := private.reverse_journal_entry(
       v_invoice.issued_journal_entry_id,p_cancellation_date,btrim(p_reason)
     );
+
+    DELETE FROM private.sales_invoice_reversal_context
+    WHERE transaction_id=txid_current() AND company_id=p_company_id
+      AND invoice_id=p_invoice_id AND actor_user_id=v_user_id;
+
     SELECT j.id INTO v_reversal_id
     FROM public.journal_entries j
     WHERE j.company_id=p_company_id
