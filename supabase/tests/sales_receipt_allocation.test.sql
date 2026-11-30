@@ -130,22 +130,22 @@ SELECT extensions.throws_ok(
 );
 
 SELECT extensions.throws_ok(
- $ UPDATE public.sales_receipt_allocations SET amount=amount+1 WHERE idempotency_key='phase853-alloc-001' $,
- '42501','Customer receipt allocations are immutable',
- 'allocation records cannot be edited after posting'
-);
-SELECT extensions.throws_ok(
- $ DELETE FROM public.sales_receipt_allocations WHERE idempotency_key='phase853-alloc-001' $,
- '42501','Customer receipt allocations are immutable',
- 'allocation records cannot be deleted'
-);
-SELECT extensions.throws_ok(
  $alloc$ SELECT public.cancel_sales_invoice('92000000-0000-4000-8000-000000000044','96000000-0000-4000-8000-000000000044',date '2026-06-20','Cancellation test') $alloc$,
  '23514','An invoice with allocated customer receipts cannot be cancelled until its allocations are resolved',
  'invoice cancellation is blocked while receipts remain allocated'
 );
 
 RESET ROLE;
+SELECT extensions.throws_ok(
+ $alloc$ UPDATE public.sales_receipt_allocations SET amount=amount+1 WHERE idempotency_key='phase853-alloc-001' $alloc$,
+ '42501','Customer receipt allocations are immutable',
+ 'allocation records cannot be edited after posting'
+);
+SELECT extensions.throws_ok(
+ $alloc$ DELETE FROM public.sales_receipt_allocations WHERE idempotency_key='phase853-alloc-001' $alloc$,
+ '42501','Customer receipt allocations are immutable',
+ 'allocation records cannot be deleted'
+);
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000045',true);
 SELECT extensions.throws_ok(
