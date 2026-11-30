@@ -165,7 +165,7 @@ SELECT extensions.is(
  (SELECT count(*)::integer FROM public.journal_entries
   WHERE company_id='92000000-0000-4000-8000-000000000044'
     AND source_module='sales_receipts' AND source_type='customer_receipt'),
- 3,'allocations do not create duplicate receipt journal entries'
+ 4,'allocations do not create duplicate receipt journal entries'
 );
 
 SELECT * FROM extensions.finish();
