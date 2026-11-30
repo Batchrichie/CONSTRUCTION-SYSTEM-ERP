@@ -113,8 +113,11 @@ BEGIN
       USING errcode='22023';
   END IF;
 
-  -- Lock receipt first, then invoice. This serializes both receipt depletion and
-  -- competing receipts against the same invoice without creating a lock cycle.
+  -- Serialize duplicate request keys even when a client accidentally retries
+  -- with a different receipt row; then lock receipt followed by invoice.
+  PERFORM pg_advisory_xact_lock(hashtextextended(p_company_id::text||':'||btrim(p_idempotency_key),0));
+
+  -- Receipt lock serializes depletion; invoice lock serializes competing receipts.
   SELECT * INTO v_receipt
   FROM public.sales_receipts r
   WHERE r.company_id=p_company_id AND r.id=p_receipt_id
