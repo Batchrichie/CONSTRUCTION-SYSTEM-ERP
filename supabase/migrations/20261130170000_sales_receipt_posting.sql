@@ -14,6 +14,50 @@ CREATE UNIQUE INDEX sales_receipts_posted_journal_unique
   ON public.sales_receipts(company_id,posted_journal_entry_id)
   WHERE posted_journal_entry_id IS NOT NULL;
 
+-- Permit the controlled posting RPC to set the journal link in the same status transition.
+CREATE OR REPLACE FUNCTION private.guard_sales_receipt_write()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $
+BEGIN
+  IF TG_OP='DELETE' THEN
+    RAISE EXCEPTION 'Customer receipt records cannot be deleted; use the controlled cancellation workflow'
+      USING errcode='23514';
+  END IF;
+
+  IF TG_OP='UPDATE' THEN
+    IF new.status IS DISTINCT FROM old.status THEN
+      IF NOT EXISTS (
+        SELECT 1 FROM private.sales_receipt_lifecycle_context c
+        WHERE c.transaction_id=txid_current()
+          AND c.company_id=new.company_id
+          AND c.receipt_id=new.id
+          AND c.actor_user_id=auth.uid()
+          AND c.target_status=new.status
+      ) THEN
+        RAISE EXCEPTION 'Receipt status can only change through the controlled receipt lifecycle'
+          USING errcode='42501';
+      END IF;
+      IF (to_jsonb(new)-'status'-'updated_at'-'posted_journal_entry_id') IS DISTINCT FROM
+         (to_jsonb(old)-'status'-'updated_at'-'posted_journal_entry_id') THEN
+        RAISE EXCEPTION 'Receipt details cannot be changed during a lifecycle transition'
+          USING errcode='23514';
+      END IF;
+    ELSIF old.status<>'draft' THEN
+      RAISE EXCEPTION 'Only draft customer receipts can be edited'
+        USING errcode='23514';
+    END IF;
+  END IF;
+
+  RETURN new;
+END;
+$;
+
+REVOKE ALL ON FUNCTION private.guard_sales_receipt_write()
+  FROM public,anon,authenticated;
+
 INSERT INTO public.permissions(code,module,description) VALUES
   ('sales_receipts.post','sales_receipts','Post customer receipts to cash, bank or mobile money and Trade Receivables')
 ON CONFLICT (code) DO NOTHING;
