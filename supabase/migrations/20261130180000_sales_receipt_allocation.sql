@@ -47,6 +47,25 @@ USING (
 REVOKE ALL ON public.sales_receipt_allocations FROM anon,authenticated;
 GRANT SELECT ON public.sales_receipt_allocations TO authenticated;
 
+CREATE OR REPLACE FUNCTION private.guard_sales_receipt_allocation_immutable()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $
+BEGIN
+  RAISE EXCEPTION 'Customer receipt allocations are immutable'
+    USING errcode='42501';
+END;
+$;
+
+REVOKE ALL ON FUNCTION private.guard_sales_receipt_allocation_immutable()
+  FROM public,anon,authenticated;
+
+CREATE TRIGGER sales_receipt_allocations_immutable
+BEFORE UPDATE OR DELETE ON public.sales_receipt_allocations
+FOR EACH ROW EXECUTE FUNCTION private.guard_sales_receipt_allocation_immutable();
+
 CREATE OR REPLACE FUNCTION private.guard_sales_invoice_cancellation_with_allocations()
 RETURNS trigger
 LANGUAGE plpgsql
