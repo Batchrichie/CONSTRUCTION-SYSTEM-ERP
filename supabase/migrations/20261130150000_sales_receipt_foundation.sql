@@ -127,6 +127,18 @@ BEFORE INSERT OR UPDATE OF company_id,customer_party_id,currency_code,payment_me
 ON public.sales_receipts
 FOR EACH ROW EXECUTE FUNCTION private.validate_sales_receipt_links();
 
+-- Private transaction context reserved for the controlled posting/cancellation RPCs
+-- added in later Phase 8.5 steps. No client role can write this table.
+CREATE TABLE private.sales_receipt_lifecycle_context (
+  transaction_id bigint NOT NULL,
+  company_id uuid NOT NULL,
+  receipt_id uuid NOT NULL,
+  actor_user_id uuid NOT NULL,
+  target_status text NOT NULL CHECK (target_status IN ('posted','cancelled')),
+  PRIMARY KEY(transaction_id,company_id,receipt_id)
+);
+REVOKE ALL ON private.sales_receipt_lifecycle_context FROM public,anon,authenticated;
+
 CREATE OR REPLACE FUNCTION private.guard_sales_receipt_write()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -147,7 +159,15 @@ BEGIN
       USING errcode='23514';
   END IF;
 
-  IF TG_OP='UPDATE' AND new.status IS DISTINCT FROM old.status THEN
+  IF TG_OP='UPDATE' AND new.status IS DISTINCT FROM old.status
+     AND NOT EXISTS (
+       SELECT 1 FROM private.sales_receipt_lifecycle_context c
+       WHERE c.transaction_id=txid_current()
+         AND c.company_id=new.company_id
+         AND c.receipt_id=new.id
+         AND c.actor_user_id=auth.uid()
+         AND c.target_status=new.status
+     ) THEN
     RAISE EXCEPTION 'Receipt status can only change through the controlled receipt lifecycle'
       USING errcode='42501';
   END IF;
