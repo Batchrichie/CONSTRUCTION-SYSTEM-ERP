@@ -44,7 +44,7 @@ SELECT is((SELECT status FROM public.sales_receipts),'draft','new receipt starts
 SELECT is((SELECT to_status FROM public.sales_receipt_status_history),'draft','initial receipt status is recorded');
 SELECT is((SELECT count(*)::integer FROM public.sales_receipt_status_history),1,'one initial history record is created');
 SELECT ok(has_table_privilege('authenticated','public.sales_receipts','SELECT'),'authenticated role has receipt read access');
-SELECT ok(has_table_privilege('authenticated','public.sales_receipts','INSERT'),'authenticated role has receipt draft insert access');
+SELECT ok(has_column_privilege('authenticated','public.sales_receipts','company_id','INSERT'),'authenticated role has receipt draft insert access');
 SELECT ok(NOT has_table_privilege('authenticated','public.sales_receipt_status_history','INSERT'),'authenticated users cannot write receipt history directly');
 
 SELECT throws_ok(
