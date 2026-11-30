@@ -20,7 +20,7 @@ RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $$
 BEGIN
   IF TG_OP='DELETE' THEN
     RAISE EXCEPTION 'Customer receipt records cannot be deleted; use the controlled cancellation workflow'
@@ -53,7 +53,7 @@ BEGIN
 
   RETURN new;
 END;
-$;
+$$;
 
 REVOKE ALL ON FUNCTION private.guard_sales_receipt_write()
   FROM public,anon,authenticated;
