@@ -17,8 +17,13 @@ export default function SalesInvoicesPage() {
   const location = useLocation();
   const qc = useQueryClient();
   const canManage = Boolean(permissions?.includes("sales_invoices.manage") || ["owner", "admin", "accountant"].includes(roleCode ?? ""));
+  const canIssue = Boolean(permissions?.includes("sales_invoices.issue") || ["owner", "admin", "accountant"].includes(roleCode ?? ""));
+  const canCancel = Boolean(permissions?.includes("sales_invoices.cancel") || ["owner", "admin", "accountant"].includes(roleCode ?? ""));
   const [search, setSearch] = useState("");
   const [showCreate, setShowCreate] = useState(false);
+  const [showCancel, setShowCancel] = useState(false);
+  const [cancelReason, setCancelReason] = useState("");
+  const [notice, setNotice] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(() => {
     const state = location.state as { createdInvoiceId?: string } | null;
     return state?.createdInvoiceId ?? null;
@@ -82,6 +87,41 @@ export default function SalesInvoicesPage() {
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not create invoice draft."); }
     finally { setBusy(false); }
   }
+  async function issueInvoice() {
+    if (!client || !company || !selected || selected.status !== "draft" || !canIssue) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const { data, error: rpcError } = await client.rpc("issue_sales_invoice", {
+        p_company_id: company.id, p_invoice_id: selected.invoice_id,
+      });
+      if (rpcError) throw rpcError;
+      setNotice(`Invoice issued successfully. Journal reference: ${String(data)}`);
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not issue this invoice.");
+    } finally { setBusy(false); }
+  }
+
+  async function cancelInvoice(event: FormEvent) {
+    event.preventDefault();
+    if (!client || !company || !selected || !canCancel || !cancelReason.trim()) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const { data, error: rpcError } = await client.rpc("cancel_sales_invoice", {
+        p_company_id: company.id,
+        p_invoice_id: selected.invoice_id,
+        p_cancellation_date: new Date().toISOString().slice(0, 10),
+        p_reason: cancelReason.trim(),
+      });
+      if (rpcError) throw rpcError;
+      setShowCancel(false); setCancelReason("");
+      setNotice(data ? `Invoice cancelled. Reversal journal: ${String(data)}` : "Draft invoice cancelled. No journal was posted.");
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not cancel this invoice.");
+    } finally { setBusy(false); }
+  }
+
   async function addLine(event: FormEvent) {
     event.preventDefault();
     if (!client || !company || !selected || selected.status !== "draft") return;
@@ -112,10 +152,10 @@ export default function SalesInvoicesPage() {
         <div className="modal-actions"><button type="button" className="outline-button" onClick={() => setShowCreate(false)} disabled={busy}>Cancel</button><button className="primary-button" disabled={busy || !canManage}>{busy ? "Saving…" : "Save draft invoice"}</button></div>
       </form>
     </Modal>}
-    <div className="page-heading"><div><p className="eyebrow">SALES / RECEIVABLES</p><h1>Sales Invoices</h1><p className="page-subtitle">Create and manage customer invoice drafts.</p></div>{canManage && <button className="primary-button" onClick={() => { setError(""); setShowCreate(true); }}><Plus size={16} /> New invoice</button>}</div>
+    <div className="page-heading"><div><p className="eyebrow">SALES / RECEIVABLES</p><h1>Sales Invoices</h1><p className="page-subtitle">Create, issue and safely cancel customer invoices.</p></div>{canManage && <button className="primary-button" onClick={() => { setError(""); setShowCreate(true); }}><Plus size={16} /> New invoice</button>}</div>
     <div className="toolbar"><label className="search-field"><Search size={16} /><input aria-label="Search invoices" placeholder="Search invoice, customer or title" value={search} onChange={(e) => setSearch(e.target.value)} /></label></div>
     {invoicesQ.isLoading ? <p>Loading invoices…</p> : invoicesQ.error ? <div className="form-alert error" role="alert">{(invoicesQ.error as Error).message}</div> : filtered.length === 0 ? <div className="empty-state"><FileText size={28} /><h2>No invoices found</h2><p>Create a draft invoice to start recording customer billings.</p></div> : <div className="table-wrap"><table className="data-table"><thead><tr><th>Invoice</th><th>Customer</th><th>Date</th><th>Due date</th><th>Status</th><th className="numeric">Amount</th></tr></thead><tbody>{filtered.map((invoice) => <tr key={invoice.invoice_id} className={selectedId === invoice.invoice_id ? "selected-row" : ""} onClick={() => setSelectedId(invoice.invoice_id)}><td><button className="text-button" onClick={() => setSelectedId(invoice.invoice_id)}>{invoice.invoice_number}</button><small>{invoice.title}</small></td><td>{customers.find((customer) => customer.id === invoice.customer_party_id)?.legal_name ?? "Customer"}</td><td>{invoice.invoice_date}</td><td>{invoice.due_date ?? "—"}</td><td><span className={"status-pill status-" + invoice.status}>{invoice.status}</span></td><td className="numeric">{money(invoice.total_amount, invoice.currency_code)}</td></tr>)}</tbody></table></div>}
-    {selected && <section className="detail-panel"><div className="detail-heading"><div><p className="eyebrow">INVOICE DETAILS</p><h2>{selected.invoice_number} · {selected.title}</h2><p>{customers.find((customer) => customer.id === selected.customer_party_id)?.legal_name ?? "Customer"} · {selected.status}</p></div><button className="icon-button" aria-label="Close invoice details" onClick={() => setSelectedId(null)}><X size={16} /></button></div>
+    {notice && <div className="form-alert" role="status">{notice}</div>}\n    {selected && <section className="detail-panel"><div className="detail-heading"><div><p className="eyebrow">INVOICE DETAILS</p><h2>{selected.invoice_number} · {selected.title}</h2><p>{customers.find((customer) => customer.id === selected.customer_party_id)?.legal_name ?? "Customer"} · {selected.status}</p></div><button className="icon-button" aria-label="Close invoice details" onClick={() => setSelectedId(null)}><X size={16} /></button></div>
       <div className="table-wrap"><table className="data-table"><thead><tr><th>Description</th><th>Qty</th><th>Rate</th><th className="numeric">Line total</th></tr></thead><tbody>{(linesQ.data ?? []).map((item) => <tr key={item.id}><td>{item.description}</td><td>{item.quantity} {item.unit}</td><td>{money(item.unit_rate, selected.currency_code)}</td><td className="numeric">{money(item.line_total, selected.currency_code)}</td></tr>)}</tbody></table></div>
       <div className="invoice-total"><span>Subtotal</span><strong>{money(selected.subtotal, selected.currency_code)}</strong><span>Discount</span><strong>{money(selected.discount_amount, selected.currency_code)}</strong><span>Tax</span><strong>{money(selected.tax_amount, selected.currency_code)}</strong><span>Total</span><strong>{money(selected.total_amount, selected.currency_code)}</strong></div>
       {selected.status === "draft" && canManage && <form className="inline-form" onSubmit={addLine}><h3>Add another line</h3><label>Description<input required value={line.description} onChange={(e) => setLine({ ...line, description: e.target.value })} /></label><label>Unit<input value={line.unit} onChange={(e) => setLine({ ...line, unit: e.target.value })} /></label><label>Quantity<input required value={line.quantity} onChange={(e) => setLine({ ...line, quantity: e.target.value })} /></label><label>Rate<input required value={line.unit_rate} onChange={(e) => setLine({ ...line, unit_rate: e.target.value })} /></label><button className="outline-button" disabled={busy}>Add line</button></form>}
