@@ -130,7 +130,7 @@ SELECT extensions.throws_ok(
 );
 
 SELECT extensions.throws_ok(
- $$ UPDATE public.sales_invoices SET status='cancelled' WHERE id='96000000-0000-4000-8000-000000000044' $$,
+ $ SELECT public.cancel_sales_invoice('92000000-0000-4000-8000-000000000044','96000000-0000-4000-8000-000000000044',date '2026-06-20','Cancellation test') $,
  '23514','An invoice with allocated customer receipts cannot be cancelled until its allocations are resolved',
  'invoice cancellation is blocked while receipts remain allocated'
 );
