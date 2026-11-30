@@ -357,7 +357,7 @@ BEGIN
     RAISE EXCEPTION 'You do not have permission to cancel invoices for this company'
       USING errcode='42501';
   END IF;
-  IF p_cancellation_date IS NULL OR p_reason IS NULL OR length(btrim(p_reason))<3 THEN
+  IF p_cancellation_date IS NULL OR p_reason IS NULL OR length(btrim(p_reason))<3 OR length(btrim(p_reason))>500 THEN
     RAISE EXCEPTION 'A cancellation date and reason of at least three characters are required'
       USING errcode='22023';
   END IF;
