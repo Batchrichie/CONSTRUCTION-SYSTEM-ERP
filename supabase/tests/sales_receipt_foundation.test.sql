@@ -90,13 +90,13 @@ SELECT throws_ok(
 
 
 SELECT throws_ok(
- $ UPDATE public.sales_receipts SET status='posted' WHERE receipt_number='RCT-0001' $,
+ $$ UPDATE public.sales_receipts SET status='posted' WHERE receipt_number='RCT-0001' $$,
  '42501','Receipt status can only change through the controlled receipt lifecycle',
  'receipt cannot be marked posted through a direct table update'
 );
 
 SELECT throws_ok(
- $ DELETE FROM public.sales_receipts WHERE receipt_number='RCT-0001' $,
+ $$ DELETE FROM public.sales_receipts WHERE receipt_number='RCT-0001' $$,
  '23514','Customer receipt records cannot be deleted; use the controlled cancellation workflow',
  'receipt records cannot be deleted'
 );
