@@ -89,7 +89,7 @@ SELECT extensions.throws_ok(
 SELECT extensions.throws_ok(
  $$ SELECT public.issue_sales_invoice('92000000-0000-4000-8000-000000000014',
       (SELECT invoice_id FROM _phase84_invoices WHERE kind='closed_period')) $$,
- NULL,NULL,
+ 'P0001','No open accounting period covers the invoice date',
  'invoice issue is rejected when its invoice date is outside an open period'
 );
 
