@@ -22,6 +22,9 @@ cleanup() {
   done
   psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 <<SQL >/dev/null
 DELETE FROM public.audit_logs WHERE company_id='$COMPANY_ID';
+DELETE FROM public.sales_invoice_items WHERE company_id='$COMPANY_ID' AND invoice_id='$INVOICE_ID';
+DELETE FROM public.sales_invoice_status_history WHERE company_id='$COMPANY_ID' AND invoice_id='$INVOICE_ID';
+DELETE FROM public.sales_invoices WHERE company_id='$COMPANY_ID' AND id='$INVOICE_ID';
 DELETE FROM public.journal_lines
  WHERE company_id='$COMPANY_ID'
    AND journal_entry_id IN (
@@ -40,9 +43,6 @@ DELETE FROM public.journal_entries
    );
 DELETE FROM public.journal_entries
  WHERE company_id='$COMPANY_ID' AND source_id='$INVOICE_ID';
-DELETE FROM public.sales_invoice_items WHERE company_id='$COMPANY_ID' AND invoice_id='$INVOICE_ID';
-DELETE FROM public.sales_invoice_status_history WHERE company_id='$COMPANY_ID' AND invoice_id='$INVOICE_ID';
-DELETE FROM public.sales_invoices WHERE company_id='$COMPANY_ID' AND id='$INVOICE_ID';
 DELETE FROM public.business_parties WHERE company_id='$COMPANY_ID' AND id='$PARTY_ID';
 DELETE FROM public.accounting_periods WHERE company_id='$COMPANY_ID' AND id='$PERIOD_ID';
 DELETE FROM public.fiscal_years WHERE company_id='$COMPANY_ID' AND id='$FISCAL_YEAR_ID';
