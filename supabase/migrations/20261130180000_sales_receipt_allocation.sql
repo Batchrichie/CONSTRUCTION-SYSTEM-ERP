@@ -52,12 +52,12 @@ RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $$
 BEGIN
   RAISE EXCEPTION 'Customer receipt allocations are immutable'
     USING errcode='42501';
 END;
-$;
+$$;
 
 REVOKE ALL ON FUNCTION private.guard_sales_receipt_allocation_immutable()
   FROM public,anon,authenticated;
