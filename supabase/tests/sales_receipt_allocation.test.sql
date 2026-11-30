@@ -50,6 +50,7 @@ FROM (VALUES
  ('97000000-0000-4000-8000-000000000045'::uuid,100::numeric),
  ('97000000-0000-4000-8000-000000000046'::uuid,150::numeric),
  ('97000000-0000-4000-8000-000000000047'::uuid,20::numeric)
+ ,('97000000-0000-4000-8000-000000000048'::uuid,100::numeric)
 ) x(id,amount)
 JOIN public.chart_of_accounts a
  ON a.company_id='92000000-0000-4000-8000-000000000044' AND a.account_code='1110';
@@ -69,6 +70,7 @@ SELECT public.issue_sales_invoice('92000000-0000-4000-8000-000000000044','960000
 SELECT public.post_sales_receipt('92000000-0000-4000-8000-000000000044','97000000-0000-4000-8000-000000000044');
 SELECT public.post_sales_receipt('92000000-0000-4000-8000-000000000044','97000000-0000-4000-8000-000000000045');
 SELECT public.post_sales_receipt('92000000-0000-4000-8000-000000000044','97000000-0000-4000-8000-000000000046');
+SELECT public.post_sales_receipt('92000000-0000-4000-8000-000000000044','97000000-0000-4000-8000-000000000048');
 
 SELECT extensions.is(
  public.allocate_sales_receipt('92000000-0000-4000-8000-000000000044','97000000-0000-4000-8000-000000000044','96000000-0000-4000-8000-000000000044',60,'phase853-alloc-001'),
@@ -109,7 +111,7 @@ SELECT extensions.throws_ok(
  'allocation cannot exceed the receipt amount'
 );
 SELECT extensions.throws_ok(
- $alloc$ SELECT public.allocate_sales_receipt('92000000-0000-4000-8000-000000000044','97000000-0000-4000-8000-000000000045','96000000-0000-4000-8000-000000000045',51,'phase853-alloc-over-2') $alloc$,
+ $alloc$ SELECT public.allocate_sales_receipt('92000000-0000-4000-8000-000000000044','97000000-0000-4000-8000-000000000048','96000000-0000-4000-8000-000000000045',51,'phase853-alloc-over-2') $alloc$,
  '23514','Allocation exceeds the invoice outstanding balance',
  'allocation cannot exceed invoice outstanding amount'
 );
