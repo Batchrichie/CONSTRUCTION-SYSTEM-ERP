@@ -45,6 +45,7 @@ SELECT CASE title
  ELSE 'closed_period' END,id
 FROM public.sales_invoices
 WHERE company_id='92000000-0000-4000-8000-000000000014';
+GRANT SELECT ON _phase84_invoices TO authenticated;
 
 INSERT INTO public.sales_invoice_items(company_id,invoice_id,line_number,description,unit,quantity,unit_rate)
 SELECT '92000000-0000-4000-8000-000000000014',invoice_id,1,'Measured construction work','m2',2,100
