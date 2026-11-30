@@ -34,10 +34,12 @@ DELETE FROM public.journal_lines
    );
 DELETE FROM public.journal_entries
  WHERE company_id='$COMPANY_ID'
-   AND (source_id='$INVOICE_ID' OR reversal_of_journal_id IN (
+   AND reversal_of_journal_id IN (
      SELECT id FROM public.journal_entries
      WHERE company_id='$COMPANY_ID' AND source_id='$INVOICE_ID'
-   ));
+   );
+DELETE FROM public.journal_entries
+ WHERE company_id='$COMPANY_ID' AND source_id='$INVOICE_ID';
 DELETE FROM public.sales_invoice_items WHERE company_id='$COMPANY_ID' AND invoice_id='$INVOICE_ID';
 DELETE FROM public.sales_invoice_status_history WHERE company_id='$COMPANY_ID' AND invoice_id='$INVOICE_ID';
 DELETE FROM public.sales_invoices WHERE company_id='$COMPANY_ID' AND id='$INVOICE_ID';
