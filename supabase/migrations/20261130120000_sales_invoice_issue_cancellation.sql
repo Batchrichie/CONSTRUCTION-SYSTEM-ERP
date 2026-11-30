@@ -88,7 +88,7 @@ RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $$
 DECLARE
   v_source_module text;
   v_source_type text;
@@ -115,7 +115,7 @@ BEGIN
   END IF;
   RETURN new;
 END;
-$;
+$$;;
 
 REVOKE ALL ON FUNCTION private.guard_sales_invoice_journal_reversal()
   FROM public,anon,authenticated;
