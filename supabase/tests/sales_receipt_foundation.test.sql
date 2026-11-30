@@ -19,10 +19,10 @@ FROM (VALUES
 ) u(user_id,role_code)
 JOIN public.roles r ON r.code=u.role_code;
 
-INSERT INTO public.business_parties(id,company_id,party_code,legal_name,is_customer,status,created_by)
+INSERT INTO public.business_parties(id,company_id,party_code,legal_name,is_customer,is_supplier,status,created_by)
 VALUES
- ('93000000-0000-4000-8000-000000000021','92000000-0000-4000-8000-000000000021','T851-CUST','Receipt Test Customer',true,'active','91000000-0000-4000-8000-000000000021'),
- ('93000000-0000-4000-8000-000000000022','92000000-0000-4000-8000-000000000021','T851-SUP','Receipt Test Supplier',false,'active','91000000-0000-4000-8000-000000000021');
+ ('93000000-0000-4000-8000-000000000021','92000000-0000-4000-8000-000000000021','T851-CUST','Receipt Test Customer',true,false,'active','91000000-0000-4000-8000-000000000021'),
+ ('93000000-0000-4000-8000-000000000022','92000000-0000-4000-8000-000000000021','T851-SUP','Receipt Test Supplier',false,true,'active','91000000-0000-4000-8000-000000000021');
 
 SELECT ok(to_regclass('public.sales_receipts') IS NOT NULL,'customer receipt header table exists');
 SELECT ok(to_regclass('public.sales_receipt_status_history') IS NOT NULL,'receipt status history table exists');
