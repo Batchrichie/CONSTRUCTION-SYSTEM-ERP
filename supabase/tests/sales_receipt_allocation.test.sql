@@ -1,6 +1,6 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT extensions.plan(19);
+SELECT extensions.plan(18);
 
 INSERT INTO auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
 VALUES
@@ -119,9 +119,14 @@ SELECT extensions.throws_ok(
  'receipt cannot be allocated to another customer invoice'
 );
 SELECT extensions.throws_ok(
- $$ SELECT public.allocate_sales_receipt('92000000-0000-4000-8000-000000000044','97000000-0000-4000-8000-000000000044','96000000-0000-4000-8000-000000000045',50,'phase853-alloc-reused-key') $$,
+ $ SELECT public.allocate_sales_receipt('92000000-0000-4000-8000-000000000044','97000000-0000-4000-8000-000000000044','96000000-0000-4000-8000-000000000045',50,'phase853-alloc-001') $,
  '23505','Allocation request key was already used with a different payload',
  'idempotency key cannot be reused with a different allocation payload'
+);
+SELECT extensions.throws_ok(
+ $ SELECT public.allocate_sales_receipt('92000000-0000-4000-8000-000000000044','97000000-0000-4000-8000-000000000047','96000000-0000-4000-8000-000000000046',1,'phase853-draft-receipt') $,
+ '22023','Only posted customer receipts can be allocated',
+ 'draft receipts cannot be allocated'
 );
 
 SELECT extensions.throws_ok(
