@@ -20,9 +20,14 @@ cleanup() {
   for pid in "$A_PID" "$B_PID"; do
     if [[ -n "$pid" ]]; then kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; fi
   done
+  # This is disposable local-CI fixture teardown only. The issued-invoice
+  # immutability trigger remains enabled during the actual test and is
+  # temporarily disabled solely to remove its test fixture afterwards.
   psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 <<SQL >/dev/null
 DELETE FROM public.audit_logs WHERE company_id='$COMPANY_ID';
+ALTER TABLE public.sales_invoice_items DISABLE TRIGGER USER;
 DELETE FROM public.sales_invoice_items WHERE company_id='$COMPANY_ID' AND invoice_id='$INVOICE_ID';
+ALTER TABLE public.sales_invoice_items ENABLE TRIGGER USER;
 DELETE FROM public.sales_invoice_status_history WHERE company_id='$COMPANY_ID' AND invoice_id='$INVOICE_ID';
 DELETE FROM public.sales_invoices WHERE company_id='$COMPANY_ID' AND id='$INVOICE_ID';
 DELETE FROM public.journal_lines
@@ -44,7 +49,11 @@ DELETE FROM public.journal_entries
 DELETE FROM public.journal_entries
  WHERE company_id='$COMPANY_ID' AND source_id='$INVOICE_ID';
 DELETE FROM public.business_parties WHERE company_id='$COMPANY_ID' AND id='$PARTY_ID';
-DELETE FROM public.chart_of_accounts WHERE company_id='$COMPANY_ID' AND parent_account_id IN (SELECT id FROM public.chart_of_accounts WHERE company_id='$COMPANY_ID' AND parent_account_id IS NOT NULL);\nDELETE FROM public.chart_of_accounts WHERE company_id='$COMPANY_ID' AND parent_account_id IS NOT NULL;\nDELETE FROM public.chart_of_accounts WHERE company_id='$COMPANY_ID';\nDELETE FROM private.journal_number_counters WHERE company_id='$COMPANY_ID';\nDELETE FROM public.accounting_periods WHERE company_id='$COMPANY_ID' AND id='$PERIOD_ID';
+DELETE FROM public.chart_of_accounts WHERE company_id='$COMPANY_ID' AND parent_account_id IN (SELECT id FROM public.chart_of_accounts WHERE company_id='$COMPANY_ID' AND parent_account_id IS NOT NULL);
+DELETE FROM public.chart_of_accounts WHERE company_id='$COMPANY_ID' AND parent_account_id IS NOT NULL;
+DELETE FROM public.chart_of_accounts WHERE company_id='$COMPANY_ID';
+DELETE FROM private.journal_number_counters WHERE company_id='$COMPANY_ID';
+DELETE FROM public.accounting_periods WHERE company_id='$COMPANY_ID' AND id='$PERIOD_ID';
 DELETE FROM public.fiscal_years WHERE company_id='$COMPANY_ID' AND id='$FISCAL_YEAR_ID';
 DELETE FROM public.company_memberships WHERE company_id='$COMPANY_ID';
 DELETE FROM private.company_reference_sequences WHERE company_id='$COMPANY_ID';
