@@ -44,6 +44,9 @@ jobs:
       - name: Run two-session sales invoice issue concurrency test
         run: bash scripts/test-sales-invoice-issue-concurrency.sh
 
+      - name: Run two-session customer receipt posting concurrency test
+        run: bash scripts/test-sales-receipt-posting-concurrency.sh
+
       - name: Run two-session estimate transition concurrency test
         run: bash scripts/test-estimate-workflow-concurrency.sh
 
