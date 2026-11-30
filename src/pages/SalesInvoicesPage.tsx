@@ -139,6 +139,13 @@ export default function SalesInvoicesPage() {
   }
 
   return <div className="page-content">
+    {showCancel && selected && <Modal title="Cancel invoice" description={selected.status === "issued" ? "The posted journal will be reversed in an open accounting period. The original invoice and journal history will be retained." : "This draft will be marked cancelled. No accounting journal will be created."} eyebrow="SALES / RECEIVABLES" size="medium" onClose={() => setShowCancel(false)} closeDisabled={busy}>
+      <form className="contact-form" onSubmit={cancelInvoice}>
+        <label>Reason for cancellation<textarea required minLength={3} maxLength={500} value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} /></label>
+        {error && <div className="form-alert error" role="alert">{error}</div>}
+        <div className="modal-actions"><button type="button" className="outline-button" onClick={() => setShowCancel(false)} disabled={busy}>Keep invoice</button><button className="primary-button" disabled={busy || cancelReason.trim().length < 3}>{busy ? "Cancelling…" : "Confirm cancellation"}</button></div>
+      </form>
+    </Modal>}
     {showCreate && <Modal title="Create customer invoice" description="Save a draft invoice. It will not post to the general ledger or recognise revenue." eyebrow="SALES / RECEIVABLES" size="large" onClose={() => setShowCreate(false)} closeDisabled={busy}>
       <form className="contact-form" onSubmit={createDraft}>
         <label>Customer<select required value={form.customer_party_id} onChange={(e) => setForm({ ...form, customer_party_id: e.target.value })}><option value="">Select customer</option>{customers.map((customer) => <option key={customer.id} value={customer.id}>{customer.legal_name}</option>)}</select></label>
