@@ -1,6 +1,6 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT extensions.plan(18);
+SELECT extensions.plan(19);
 
 INSERT INTO auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
 VALUES
@@ -86,6 +86,19 @@ SELECT throws_ok(
  $$ DELETE FROM public.sales_receipt_status_history $$,
  '42501','Customer receipt status history is immutable',
  'receipt history cannot be deleted'
+);
+
+
+SELECT throws_ok(
+ $ UPDATE public.sales_receipts SET status='posted' WHERE receipt_number='RCT-0001' $,
+ '42501','Receipt status can only change through the controlled receipt lifecycle',
+ 'receipt cannot be marked posted through a direct table update'
+);
+
+SELECT throws_ok(
+ $ DELETE FROM public.sales_receipts WHERE receipt_number='RCT-0001' $,
+ '23514','Customer receipt records cannot be deleted; use the controlled cancellation workflow',
+ 'receipt records cannot be deleted'
 );
 
 SELECT * FROM extensions.finish();
