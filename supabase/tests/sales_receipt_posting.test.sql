@@ -127,16 +127,16 @@ SELECT extensions.is(
 );
 RESET ROLE;
 SELECT extensions.throws_ok(
- $ UPDATE public.sales_receipts SET status='draft' WHERE id='96000000-0000-4000-8000-000000000028' $,
+ $$ UPDATE public.sales_receipts SET status='draft' WHERE id='96000000-0000-4000-8000-000000000028' $$,
  '42501','Receipt status can only change through the controlled receipt lifecycle',
  'posted receipt status cannot be directly changed'
 );
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000028',true);
 SELECT extensions.throws_ok(
- $ SELECT public.reverse_journal_entry(
+ $$ SELECT public.reverse_journal_entry(
    (SELECT posted_journal_entry_id FROM public.sales_receipts WHERE id='96000000-0000-4000-8000-000000000028'),
-   date '2026-06-20','Manual reversal outside receipt cancellation') $,
+   date '2026-06-20','Manual reversal outside receipt cancellation') $$,
  '42501','Customer receipt journals can only be reversed through receipt cancellation',
  'generic journal reversal cannot bypass receipt cancellation'
 );
