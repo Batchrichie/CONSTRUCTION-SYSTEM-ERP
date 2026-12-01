@@ -14,6 +14,9 @@ CREATE UNIQUE INDEX sales_credit_notes_issued_journal_unique
   ON public.sales_credit_notes(company_id,issued_journal_entry_id)
   WHERE issued_journal_entry_id IS NOT NULL;
 
+CREATE INDEX sales_credit_notes_invoice_status_idx
+  ON public.sales_credit_notes(company_id,invoice_id,status);
+
 INSERT INTO public.permissions(code,module,description) VALUES
   ('sales_credit_notes.issue','sales_credit_notes','Issue customer credit notes and post receivable adjustments')
 ON CONFLICT(code) DO NOTHING;
