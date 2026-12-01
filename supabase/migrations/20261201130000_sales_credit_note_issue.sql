@@ -416,7 +416,7 @@ RETURNS text
 LANGUAGE sql
 SECURITY INVOKER
 SET search_path = ''
-AS $
+AS $$
   SELECT private.issue_sales_credit_note(p_company_id,p_credit_note_id);
 $$;
 
