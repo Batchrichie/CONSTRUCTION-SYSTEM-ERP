@@ -27,7 +27,7 @@ INSERT INTO public.accounting_periods(id,company_id,fiscal_year_id,period_number
 VALUES('95000000-0000-4000-8000-000000000062','92000000-0000-4000-8000-000000000062','94000000-0000-4000-8000-000000000062',1,'Full year','2026-01-01','2026-12-31','open');
 
 INSERT INTO public.sales_invoices(id,company_id,customer_party_id,title,invoice_date,currency_code,tax_amount,created_by)
-VALUES('96000000-0000-4000-8000-000000000062','92000000-0000-4000-8000-000000000062','93000000-0000-4000-8000-000000000062','Original issued invoice','2026-06-01','GHS',0,'91000000-0000-4000-8000-000000000062');
+VALUES('96000000-0000-4000-8000-000000000062','92000000-0000-4000-8000-000000000062','93000000-0000-4000-8000-000000000062','Original invoice','2026-06-01','GHS',0,'91000000-0000-4000-8000-000000000062');
 INSERT INTO public.sales_invoice_items(company_id,invoice_id,line_number,description,unit,quantity,unit_rate)
 VALUES('92000000-0000-4000-8000-000000000062','96000000-0000-4000-8000-000000000062',1,'Construction work','item',1,500);
 
@@ -36,21 +36,19 @@ SELECT set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000062'
 SELECT public.issue_sales_invoice('92000000-0000-4000-8000-000000000062','96000000-0000-4000-8000-000000000062');
 
 CREATE TEMP TABLE _phase862_notes(kind text PRIMARY KEY,id uuid NOT NULL);
-WITH n AS (
- INSERT INTO public.sales_credit_notes(company_id,invoice_id,customer_party_id,credit_note_date,currency_code,reason,created_by)
- VALUES
-  ('92000000-0000-4000-8000-000000000062','96000000-0000-4000-8000-000000000062','93000000-0000-4000-8000-000000000062','2026-06-10','GHS','Returned materials','91000000-0000-4000-8000-000000000062'),
-  ('92000000-0000-4000-8000-000000000062','96000000-0000-4000-8000-000000000062','93000000-0000-4000-8000-000000000062','2026-06-11','GHS','Additional returned materials','91000000-0000-4000-8000-000000000062'),
-  ('92000000-0000-4000-8000-000000000062','96000000-0000-4000-8000-000000000062','93000000-0000-4000-8000-000000000062','2027-01-15','GHS','Out of period credit','91000000-0000-4000-8000-000000000062')
- RETURNING id,credit_note_date
-)
+INSERT INTO public.sales_credit_notes(company_id,invoice_id,customer_party_id,credit_note_date,currency_code,reason,created_by)
+VALUES
+ ('92000000-0000-4000-8000-000000000062','96000000-0000-4000-8000-000000000062','93000000-0000-4000-8000-000000000062','2026-06-10','GHS','Returned materials','91000000-0000-4000-8000-000000000062'),
+ ('92000000-0000-4000-8000-000000000062','96000000-0000-4000-8000-000000000062','93000000-0000-4000-8000-000000000062','2026-06-11','GHS','Price adjustment','91000000-0000-4000-8000-000000000062'),
+ ('92000000-0000-4000-8000-000000000062','96000000-0000-4000-8000-000000000062','93000000-0000-4000-8000-000000000062','2027-01-10','GHS','Late adjustment','91000000-0000-4000-8000-000000000062');
 INSERT INTO _phase862_notes
-SELECT CASE credit_note_date WHEN '2026-06-10' THEN 'valid' WHEN '2026-06-11' THEN 'over' ELSE 'closed' END,id FROM n;
+SELECT CASE row_number() OVER(ORDER BY credit_note_date)
+ WHEN 1 THEN 'valid' WHEN 2 THEN 'over' ELSE 'closed' END,id
+FROM public.sales_credit_notes WHERE company_id='92000000-0000-4000-8000-000000000062';
 
 INSERT INTO public.sales_credit_note_items(company_id,credit_note_id,line_number,description,unit,quantity,unit_rate)
-SELECT '92000000-0000-4000-8000-000000000062',id,1,
- CASE kind WHEN 'valid' THEN 'Returned materials' WHEN 'over' THEN 'Additional returned materials' ELSE 'Out of period' END,
- 'item',1,CASE kind WHEN 'valid' THEN 300 ELSE 250 END
+SELECT '92000000-0000-4000-8000-000000000062',id,1,'Credit adjustment','item',1,
+ CASE kind WHEN 'valid' THEN 300 ELSE 300 END
 FROM _phase862_notes;
 
 SELECT extensions.ok(
@@ -89,6 +87,7 @@ SELECT extensions.is(
  (SELECT count(*)::integer FROM public.sales_credit_note_status_history WHERE credit_note_id=(SELECT id FROM _phase862_notes WHERE kind='valid')),
  2,'credit-note status history records both draft creation and issue'
 );
+RESET ROLE;
 SELECT extensions.is(
  (SELECT count(*)::integer FROM public.audit_logs
   WHERE company_id='92000000-0000-4000-8000-000000000062'
@@ -133,10 +132,10 @@ SELECT extensions.is(
  'repeating issue returns the original journal number'
 );
 
-SELECT extensions.throws_like(
+SELECT extensions.throws_ok(
  $$ SELECT public.issue_sales_credit_note('92000000-0000-4000-8000-000000000062',
       (SELECT id FROM _phase862_notes WHERE kind='over')) $$,
- '23514','%Credit note total exceeds the original invoice remaining creditable balance%',
+ '23514','Credit note total exceeds the original invoice remaining creditable balance (remaining: 200.0000)',
  'combined issued credit notes cannot exceed the original invoice total'
 );
 SELECT extensions.throws_ok(
