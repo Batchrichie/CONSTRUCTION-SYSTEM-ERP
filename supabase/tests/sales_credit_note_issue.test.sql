@@ -159,8 +159,8 @@ SELECT extensions.is(
 SELECT extensions.throws_ok(
  $$ SELECT public.cancel_sales_invoice('92000000-0000-4000-8000-000000000062',
       '96000000-0000-4000-8000-000000000062',date '2026-06-20','Cancel after credit') $$,
- '23514','An invoice with an issued credit note cannot be cancelled; use a separate adjustment workflow',
- 'an invoice with an issued credit note cannot subsequently be cancelled'
+ '23514','An invoice with an active credit note cannot be cancelled; resolve the credit note first',
+ 'an invoice with an active credit note cannot subsequently be cancelled'
 );
 
 RESET ROLE;
