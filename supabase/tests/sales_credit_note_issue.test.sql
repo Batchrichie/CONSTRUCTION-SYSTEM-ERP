@@ -1,6 +1,6 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT extensions.plan(17);
+SELECT extensions.plan(19);
 
 INSERT INTO auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
 VALUES
@@ -84,6 +84,17 @@ SELECT extensions.is(
 SELECT extensions.ok(
  (SELECT issued_journal_entry_id IS NOT NULL FROM public.sales_credit_notes WHERE id=(SELECT id FROM _phase862_notes WHERE kind='valid')),
  'issued credit note stores its posted journal link'
+);
+SELECT extensions.is(
+ (SELECT count(*)::integer FROM public.sales_credit_note_status_history WHERE credit_note_id=(SELECT id FROM _phase862_notes WHERE kind='valid')),
+ 2,'credit-note status history records both draft creation and issue'
+);
+SELECT extensions.is(
+ (SELECT count(*)::integer FROM public.audit_logs
+  WHERE company_id='92000000-0000-4000-8000-000000000062'
+    AND action='sales_credit_note.issued'
+    AND entity_id=(SELECT id::text FROM _phase862_notes WHERE kind='valid')),
+ 1,'credit-note issue writes one audit record'
 );
 SELECT extensions.is(
  (SELECT status FROM public.journal_entries WHERE id=(SELECT issued_journal_entry_id FROM public.sales_credit_notes WHERE id=(SELECT id FROM _phase862_notes WHERE kind='valid'))),
