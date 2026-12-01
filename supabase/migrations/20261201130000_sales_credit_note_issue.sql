@@ -219,8 +219,14 @@ BEGIN
     RAISE EXCEPTION 'Only draft credit notes can be issued' USING errcode='22023';
   END IF;
 
-  IF v_invoice.status<>'issued' OR v_invoice.issued_journal_entry_id IS NULL THEN
-    RAISE EXCEPTION 'A credit note can only be issued against an issued invoice'
+  IF v_invoice.status<>'issued' OR v_invoice.issued_journal_entry_id IS NULL
+     OR NOT EXISTS (
+       SELECT 1 FROM public.journal_entries j
+       WHERE j.company_id=p_company_id
+         AND j.id=v_invoice.issued_journal_entry_id
+         AND j.status='posted'
+     ) THEN
+    RAISE EXCEPTION 'A credit note can only be issued against an invoice with a posted issue journal'
       USING errcode='23514';
   END IF;
   IF v_credit_note.customer_party_id IS DISTINCT FROM v_invoice.customer_party_id
