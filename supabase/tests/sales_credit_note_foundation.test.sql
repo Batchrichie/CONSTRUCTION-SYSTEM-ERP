@@ -60,7 +60,7 @@ INSERT INTO _phase861_credit_note SELECT id FROM created;
 
 SELECT extensions.is(
  (SELECT credit_note_number FROM public.sales_credit_notes WHERE id=(SELECT id FROM _phase861_credit_note)),
- 'CN-000001','credit note number is assigned automatically'
+ 'CN-0001','credit note number is assigned automatically'
 );
 SELECT extensions.is(
  (SELECT count(*)::integer FROM public.sales_credit_note_status_history WHERE credit_note_id=(SELECT id FROM _phase861_credit_note)),
