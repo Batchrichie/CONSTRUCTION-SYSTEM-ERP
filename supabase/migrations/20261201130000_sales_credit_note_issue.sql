@@ -405,7 +405,8 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION private.issue_sales_credit_note(uuid,uuid) FROM public,anon,authenticated;
+REVOKE ALL ON FUNCTION private.issue_sales_credit_note(uuid,uuid) FROM public,anon;
+GRANT EXECUTE ON FUNCTION private.issue_sales_credit_note(uuid,uuid) TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.issue_sales_credit_note(
   p_company_id uuid,
@@ -413,9 +414,9 @@ CREATE OR REPLACE FUNCTION public.issue_sales_credit_note(
 )
 RETURNS text
 LANGUAGE sql
-SECURITY DEFINER
+SECURITY INVOKER
 SET search_path = ''
-AS $$
+AS $
   SELECT private.issue_sales_credit_note(p_company_id,p_credit_note_id);
 $$;
 
