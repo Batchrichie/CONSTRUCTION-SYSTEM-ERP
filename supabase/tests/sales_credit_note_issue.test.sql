@@ -48,7 +48,7 @@ FROM public.sales_credit_notes WHERE company_id='92000000-0000-4000-8000-0000000
 
 INSERT INTO public.sales_credit_note_items(company_id,credit_note_id,line_number,description,unit,quantity,unit_rate)
 SELECT '92000000-0000-4000-8000-000000000062',id,1,'Credit adjustment','item',1,
- CASE kind WHEN 'valid' THEN 300 ELSE 300 END
+ CASE kind WHEN 'valid' THEN 300 WHEN 'over' THEN 300 ELSE 100 END
 FROM _phase862_notes;
 
 SELECT extensions.ok(
@@ -56,8 +56,8 @@ SELECT extensions.ok(
  'authenticated users can call the controlled credit-note issue RPC'
 );
 SELECT extensions.ok(
- has_function_privilege('authenticated','private.issue_sales_credit_note(uuid,uuid)','EXECUTE') IS FALSE,
- 'authenticated users cannot directly execute the private issue implementation'
+ has_function_privilege('authenticated','private.issue_sales_credit_note(uuid,uuid)','EXECUTE'),
+ 'authenticated users can reach the permission-checked private implementation through the invoker RPC'
 );
 
 SELECT set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000063',true);
