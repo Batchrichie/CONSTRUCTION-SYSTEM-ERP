@@ -89,28 +89,29 @@ CREATE TRIGGER sales_credit_notes_guard_write
 BEFORE UPDATE OR DELETE ON public.sales_credit_notes
 FOR EACH ROW EXECUTE FUNCTION private.guard_sales_credit_note_write();
 
--- Do not permit the source invoice to be cancelled after a credit note has
--- been issued against it. The credit note is the auditable adjustment path.
+-- Do not permit cancellation while any non-cancelled credit note remains
+-- linked to the source invoice. Drafts must be resolved first; issued notes
+-- must be reversed through their own future controlled cancellation workflow.
 CREATE OR REPLACE FUNCTION private.guard_invoice_cancel_after_credit_note()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $$
+AS $
 BEGIN
   IF NEW.status='cancelled' AND OLD.status IS DISTINCT FROM NEW.status
      AND EXISTS (
        SELECT 1 FROM public.sales_credit_notes cn
        WHERE cn.company_id=OLD.company_id
          AND cn.invoice_id=OLD.id
-         AND cn.status='issued'
+         AND cn.status IN ('draft','issued')
      ) THEN
-    RAISE EXCEPTION 'An invoice with an issued credit note cannot be cancelled; use a separate adjustment workflow'
+    RAISE EXCEPTION 'An invoice with an active credit note cannot be cancelled; resolve the credit note first'
       USING errcode='23514';
   END IF;
   RETURN NEW;
 END;
-$$;
+$;
 REVOKE ALL ON FUNCTION private.guard_invoice_cancel_after_credit_note() FROM public,anon,authenticated;
 CREATE TRIGGER sales_invoices_guard_cancel_after_credit_note
 BEFORE UPDATE OF status ON public.sales_invoices
