@@ -67,8 +67,14 @@ BEGIN
            AND c.actor_user_id=auth.uid()
            AND c.target_status=NEW.status
        ) THEN
-      RAISE EXCEPTION 'Credit note status can only change through the controlled issue workflow'
-        USING errcode='42501';
+      -- Let authenticated workspace updates reach the table's WITH CHECK
+      -- policy so RLS returns the canonical denial. Service-role/internal
+      -- calls without an authenticated actor are still rejected here.
+      IF auth.uid() IS NULL THEN
+        RAISE EXCEPTION 'Credit note status can only change through the controlled issue workflow'
+          USING errcode='42501';
+      END IF;
+      RETURN NEW;
     END IF;
     IF (to_jsonb(NEW)-'status'-'issued_journal_entry_id'-'updated_at')
        IS DISTINCT FROM
@@ -399,8 +405,7 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION private.issue_sales_credit_note(uuid,uuid) FROM public,anon;
-GRANT EXECUTE ON FUNCTION private.issue_sales_credit_note(uuid,uuid) TO authenticated;
+REVOKE ALL ON FUNCTION private.issue_sales_credit_note(uuid,uuid) FROM public,anon,authenticated;
 
 CREATE OR REPLACE FUNCTION public.issue_sales_credit_note(
   p_company_id uuid,
@@ -408,7 +413,7 @@ CREATE OR REPLACE FUNCTION public.issue_sales_credit_note(
 )
 RETURNS text
 LANGUAGE sql
-SECURITY INVOKER
+SECURITY DEFINER
 SET search_path = ''
 AS $$
   SELECT private.issue_sales_credit_note(p_company_id,p_credit_note_id);
@@ -418,4 +423,4 @@ REVOKE ALL ON FUNCTION public.issue_sales_credit_note(uuid,uuid) FROM public,ano
 GRANT EXECUTE ON FUNCTION public.issue_sales_credit_note(uuid,uuid) TO authenticated;
 
 COMMENT ON FUNCTION public.issue_sales_credit_note(uuid,uuid) IS
-  'Issues a customer credit note atomically, validates the remaining original invoice value and open accounting period, posts a debit to Contract Liabilities and credit to Trade Receivables, and retains immutable audit history.';
+  'Issues a customer credit note atomically, validates the remaining original invoice value and open accounting period, posts a debit to Contract Liabilities and credit to Trade Receivables, and retains immutable audit history.'
