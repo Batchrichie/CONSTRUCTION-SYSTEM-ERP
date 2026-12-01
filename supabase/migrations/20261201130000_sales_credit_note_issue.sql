@@ -97,7 +97,7 @@ RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $$
 BEGIN
   IF NEW.status='cancelled' AND OLD.status IS DISTINCT FROM NEW.status
      AND EXISTS (
@@ -111,7 +111,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 REVOKE ALL ON FUNCTION private.guard_invoice_cancel_after_credit_note() FROM public,anon,authenticated;
 CREATE TRIGGER sales_invoices_guard_cancel_after_credit_note
 BEFORE UPDATE OF status ON public.sales_invoices
