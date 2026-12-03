@@ -80,6 +80,18 @@ INSERT INTO public.sales_invoices(id,company_id,customer_party_id,title,invoice_
 VALUES('$INVOICE_ID','$COMPANY_ID','$PARTY_ID','Credit race invoice','2026-06-01','GHS',0,'$USER_ID');
 INSERT INTO public.sales_invoice_items(company_id,invoice_id,line_number,description,unit,quantity,unit_rate)
 VALUES('$COMPANY_ID','$INVOICE_ID',1,'Construction work','item',1,500);
+
+SQL
+
+psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 <<SQL
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','$USER_ID',false);
+SELECT public.issue_sales_invoice('$COMPANY_ID','$INVOICE_ID');
+RESET ROLE;
+SQL
+
+# Credit-note link validation requires the source invoice to be issued first.
+psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 <<SQL
 INSERT INTO public.sales_credit_notes(id,company_id,invoice_id,customer_party_id,credit_note_date,currency_code,reason,created_by)
 VALUES
  ('$CREDIT_A','$COMPANY_ID','$INVOICE_ID','$PARTY_ID','2026-06-10','GHS','Returned material batch A','$USER_ID'),
@@ -88,13 +100,6 @@ INSERT INTO public.sales_credit_note_items(company_id,credit_note_id,line_number
 VALUES
  ('$COMPANY_ID','$CREDIT_A',1,'Returned material A','item',1,300),
  ('$COMPANY_ID','$CREDIT_B',1,'Returned material B','item',1,300);
-SQL
-
-psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 <<SQL
-SET ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub','$USER_ID',false);
-SELECT public.issue_sales_invoice('$COMPANY_ID','$INVOICE_ID');
-RESET ROLE;
 SQL
 
 echo "Session A issues credit note A and holds the invoice lock..."
