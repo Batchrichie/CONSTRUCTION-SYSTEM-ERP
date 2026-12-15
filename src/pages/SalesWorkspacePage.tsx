@@ -305,7 +305,7 @@ function CreditNotesPanel() {
 
 export default function SalesWorkspacePage() {
   const [tab, setTab] = useState<"invoices" | "receipts" | "credits">("invoices");
-  return <div className="page-content">
+  return <div className="page-content sales-workspace-page">
     <div className="toolbar sales-workspace-tabs" role="tablist" aria-label="Sales and invoicing sections">
       <button type="button" role="tab" aria-selected={tab === "invoices"} className={tab === "invoices" ? "primary-button" : "outline-button"} onClick={() => setTab("invoices")}><FileText size={15} /> Invoices</button>
       <button type="button" role="tab" aria-selected={tab === "receipts"} className={tab === "receipts" ? "primary-button" : "outline-button"} onClick={() => setTab("receipts")}><Wallet size={15} /> Receipts &amp; balances</button>
