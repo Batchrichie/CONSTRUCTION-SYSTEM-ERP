@@ -20,6 +20,7 @@ export default function SalesInvoicesPage() {
   const canIssue = Boolean(permissions?.includes("sales_invoices.issue") || ["owner", "admin", "accountant"].includes(roleCode ?? ""));
   const canCancel = Boolean(permissions?.includes("sales_invoices.cancel") || ["owner", "admin", "accountant"].includes(roleCode ?? ""));
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "draft" | "issued" | "cancelled">("all");
   const [showCreate, setShowCreate] = useState(false);
   const [showCancel, setShowCancel] = useState(false);
   const [showAddLine, setShowAddLine] = useState(false);
@@ -51,8 +52,8 @@ export default function SalesInvoicesPage() {
   const projects = useMemo(() => projectsQ.data ?? [], [projectsQ.data]);
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return invoices.filter((invoice) => [invoice.invoice_number, invoice.title, customers.find((item) => item.id === invoice.customer_party_id)?.legal_name ?? ""].some((value) => value.toLowerCase().includes(q)));
-  }, [invoices, search, customers]);
+    return invoices.filter((invoice) => (statusFilter === "all" || invoice.status === statusFilter) && [invoice.invoice_number, invoice.title, customers.find((item) => item.id === invoice.customer_party_id)?.legal_name ?? ""].some((value) => value.toLowerCase().includes(q)));
+  }, [invoices, search, customers, statusFilter]);
   const selected = invoices.find((invoice) => invoice.invoice_id === selectedId) ?? null;
   const linesQ = useQuery({ queryKey: ["sales-invoice-lines", company?.id, selectedId], enabled: Boolean(client && company && selectedId), queryFn: async () => {
     const { data, error } = await client!.from("sales_invoice_items").select("id,line_number,description,unit,quantity,unit_rate,line_total").eq("company_id", company!.id).eq("invoice_id", selectedId!).order("line_number");
@@ -184,8 +185,24 @@ export default function SalesInvoicesPage() {
       </form>
     </Modal>}
     <div className="workspace-heading"><div><p className="eyebrow">SALES / RECEIVABLES</p><h1>Sales Invoices</h1><p className="page-subtitle">Create, issue and safely cancel customer invoices.</p></div>{canManage && <button className="primary-button" onClick={() => { setError(""); setShowCreate(true); }}><Plus size={16} /> New invoice</button>}</div>
-    <div className="list-toolbar"><label className="search-box"><Search size={16} /><input aria-label="Search invoices" placeholder="Search invoice, customer or title" value={search} onChange={(e) => setSearch(e.target.value)} /></label></div>
-    {invoicesQ.isLoading ? <p>Loading invoices…</p> : invoicesQ.error ? <div className="form-alert error" role="alert">{(invoicesQ.error as Error).message}</div> : filtered.length === 0 ? <div className="empty-state"><FileText size={28} /><h2>No invoices found</h2><p>Create a draft invoice to start recording customer billings.</p></div> : <div className="table-scroll"><table className="data-table"><thead><tr><th>Invoice</th><th>Customer</th><th>Date</th><th>Due date</th><th>Status</th><th className="numeric">Amount</th></tr></thead><tbody>{filtered.map((invoice) => <tr key={invoice.invoice_id} className={selectedId === invoice.invoice_id ? "selected-row" : ""} onClick={() => setSelectedId(invoice.invoice_id)}><td><button className="text-button" onClick={() => setSelectedId(invoice.invoice_id)}>{invoice.invoice_number}</button><small>{invoice.title}</small></td><td>{customers.find((customer) => customer.id === invoice.customer_party_id)?.legal_name ?? "Customer"}</td><td>{invoice.invoice_date}</td><td>{invoice.due_date ?? "—"}</td><td><span className={"status-pill status-" + invoice.status}>{invoice.status}</span></td><td className="numeric">{money(invoice.total_amount, invoice.currency_code)}</td></tr>)}</tbody></table></div>}
+    <div className="stat-strip">
+      <div><span>Total invoices</span><strong>{invoices.length}</strong></div>
+      <div><span>Drafts</span><strong>{invoices.filter((item) => item.status === "draft").length}</strong></div>
+      <div><span>Issued</span><strong>{invoices.filter((item) => item.status === "issued").length}</strong></div>
+      <div><span>Cancelled</span><strong>{invoices.filter((item) => item.status === "cancelled").length}</strong></div>
+    </div>
+    <section className="data-panel sales-invoice-register">
+      <div className="list-toolbar">
+        <div className="filter-tabs" role="group" aria-label="Filter invoices by status">
+          <button type="button" className={statusFilter === "all" ? "selected" : ""} onClick={() => setStatusFilter("all")}>All invoices</button>
+          <button type="button" className={statusFilter === "draft" ? "selected" : ""} onClick={() => setStatusFilter("draft")}>Drafts</button>
+          <button type="button" className={statusFilter === "issued" ? "selected" : ""} onClick={() => setStatusFilter("issued")}>Issued</button>
+          <button type="button" className={statusFilter === "cancelled" ? "selected" : ""} onClick={() => setStatusFilter("cancelled")}>Cancelled</button>
+        </div>
+        <label className="search-box"><Search size={16} /><input aria-label="Search invoices" placeholder="Search invoice, customer or title" value={search} onChange={(e) => setSearch(e.target.value)} /></label>
+      </div>
+      {invoicesQ.isLoading ? <p>Loading invoices…</p> : invoicesQ.error ? <div className="form-alert error" role="alert">{(invoicesQ.error as Error).message}</div> : filtered.length === 0 ? <div className="empty-state"><FileText size={28} /><h2>No invoices found</h2><p>Create a draft invoice to start recording customer billings.</p></div> : <div className="table-scroll"><table className="data-table"><thead><tr><th>Invoice</th><th>Customer</th><th>Date</th><th>Due date</th><th>Status</th><th className="numeric">Amount</th></tr></thead><tbody>{filtered.map((invoice) => <tr key={invoice.invoice_id} className={selectedId === invoice.invoice_id ? "selected-row" : ""} onClick={() => setSelectedId(invoice.invoice_id)}><td><button className="text-button" onClick={() => setSelectedId(invoice.invoice_id)}>{invoice.invoice_number}</button><small>{invoice.title}</small></td><td>{customers.find((customer) => customer.id === invoice.customer_party_id)?.legal_name ?? "Customer"}</td><td>{invoice.invoice_date}</td><td>{invoice.due_date ?? "—"}</td><td><span className={"status-pill status-" + invoice.status}>{invoice.status}</span></td><td className="numeric">{money(invoice.total_amount, invoice.currency_code)}</td></tr>)}</tbody></table></div>}
+    </section>
     {notice && <div className="form-alert" role="status">{notice}</div>}
     {selected && <section className="detail-panel"><div className="detail-heading"><div><p className="eyebrow">INVOICE DETAILS</p><h2>{selected.invoice_number} · {selected.title}</h2><p>{customers.find((customer) => customer.id === selected.customer_party_id)?.legal_name ?? "Customer"} · {selected.status}</p></div><button className="icon-button" aria-label="Close invoice details" onClick={() => setSelectedId(null)}><X size={16} /></button></div>
       <div className="table-scroll"><table className="data-table"><thead><tr><th>Description</th><th>Qty</th><th>Rate</th><th className="numeric">Line total</th></tr></thead><tbody>{(linesQ.data ?? []).map((item) => <tr key={item.id}><td>{item.description}</td><td>{item.quantity} {item.unit}</td><td>{money(item.unit_rate, selected.currency_code)}</td><td className="numeric">{money(item.line_total, selected.currency_code)}</td></tr>)}</tbody></table></div>
