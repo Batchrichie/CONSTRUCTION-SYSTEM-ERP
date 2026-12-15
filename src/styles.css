@@ -648,3 +648,39 @@ h1,.panel-heading h2,.module-status-panel h2,.modal-heading-copy h2,.data-table 
  .parties-register-layout .filter-tabs { flex-wrap:nowrap; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:thin; }
  .parties-register-layout .filter-tabs button { flex:0 0 auto; white-space:nowrap; }
 }
+
+
+/* Modal renders in a document portal, so its sales form styles must be global. */
+.modal-panel .sales-data-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 16px; min-width:0; }
+.modal-panel .sales-data-form > label,
+.modal-panel .sales-data-form > .form-grid label { display:flex; flex-direction:column; gap:6px; min-width:0; color:var(--text-muted); font-size:.78rem; font-weight:600; }
+.modal-panel .sales-data-form > .form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; min-width:0; grid-column:1/-1; }
+.modal-panel .sales-data-form > h3,
+.modal-panel .sales-data-form > .modal-actions,
+.modal-panel .sales-data-form > .form-alert { grid-column:1/-1; }
+.modal-panel .sales-data-form > h3 { margin:8px 0 0; font:700 .9rem Poppins,sans-serif; color:var(--text); }
+.modal-panel .sales-data-form input,
+.modal-panel .sales-data-form select,
+.modal-panel .sales-data-form textarea { width:100%; min-width:0; max-width:100%; min-height:44px; box-sizing:border-box; padding:10px 11px; border:1px solid var(--input-border); border-radius:6px; background:var(--surface); color:var(--text); font:400 .9rem 'DM Sans',sans-serif; }
+.modal-panel .sales-data-form textarea { min-height:110px; resize:vertical; }
+.modal-panel .sales-data-form input:focus,
+.modal-panel .sales-data-form select:focus,
+.modal-panel .sales-data-form textarea:focus { outline:none; border-color:var(--color-orange); box-shadow:0 0 0 3px color-mix(in srgb,var(--color-orange) 18%,transparent); }
+.modal-panel .sales-data-form .modal-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:9px; padding-top:8px; }
+@media(max-width:700px) {
+ .modal-panel .sales-data-form,
+ .modal-panel .sales-data-form > .form-grid { grid-template-columns:minmax(0,1fr); }
+ .modal-panel .sales-data-form > .form-grid,
+ .modal-panel .sales-data-form > h3,
+ .modal-panel .sales-data-form > .modal-actions,
+ .modal-panel .sales-data-form > .form-alert { grid-column:1/-1; }
+ .modal-panel .sales-data-form input,
+ .modal-panel .sales-data-form select,
+ .modal-panel .sales-data-form textarea { min-height:48px; font-size:16px; }
+ .modal-panel .sales-data-form .modal-actions { display:flex; justify-content:stretch; }
+ .modal-panel .sales-data-form .modal-actions button { flex:1 1 140px; }
+}
+@media(max-width:390px) {
+ .modal-panel .sales-data-form .modal-actions { flex-direction:column-reverse; }
+ .modal-panel .sales-data-form .modal-actions button { width:100%; }
+}
