@@ -111,7 +111,7 @@ RESET ROLE;
 
 SELECT set_config('request.jwt.claim.sub','',true);
 SELECT extensions.throws_ok(
-  $ SELECT * FROM public.sales_receivables_ageing('92000000-0000-4000-8000-000000000151','2026-12-15') $,
+  $$ SELECT * FROM public.sales_receivables_ageing('92000000-0000-4000-8000-000000000151','2026-12-15') $$,
   '28000',
   'Authentication is required',
   'anonymous execution is rejected'
