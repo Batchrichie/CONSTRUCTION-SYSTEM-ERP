@@ -110,10 +110,12 @@ SELECT extensions.throws_ok(
 );
 RESET ROLE;
 
-SELECT extensions.is(
-  (SELECT count(*)::integer FROM public.sales_receivables_ageing('92000000-0000-4000-8000-000000000151','2026-12-15')),
-  0,
-  'no authenticated user context cannot expose receivables'
+SELECT set_config('request.jwt.claim.sub','',true);
+SELECT extensions.throws_ok(
+  $ SELECT * FROM public.sales_receivables_ageing('92000000-0000-4000-8000-000000000151','2026-12-15') $,
+  '28000',
+  'Authentication is required',
+  'anonymous execution is rejected'
 );
 SELECT * FROM extensions.finish();
 ROLLBACK;
