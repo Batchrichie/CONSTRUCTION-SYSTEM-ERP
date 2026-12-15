@@ -4,6 +4,7 @@ import { FileText, Plus, Search, X } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../contexts/AuthContext";
 import Modal from "../components/Modal";
+import ReceivablesReconciliationPanel from "./ReceivablesReconciliationPanel";
 
 type Customer = { id: string; legal_name: string; trading_name: string | null };
 type Project = { id: string; name: string; project_code: string; customer_party_id: string | null; currency_code: string };
@@ -226,5 +227,6 @@ export default function SalesInvoicesPage() {
       {showAddLine && selected && <Modal title="Add invoice line" description={`Add another item to draft ${selected.invoice_number}.`} eyebrow="SALES / RECEIVABLES" size="medium" onClose={() => setShowAddLine(false)} closeDisabled={busy}><form className="sales-data-form" onSubmit={addLine}><label>Description<input required value={line.description} onChange={(e) => setLine({ ...line, description: e.target.value })} /></label><div className="form-grid"><label>Unit<input value={line.unit} onChange={(e) => setLine({ ...line, unit: e.target.value })} /></label><label>Quantity<input required inputMode="decimal" value={line.quantity} onChange={(e) => setLine({ ...line, quantity: e.target.value })} /></label><label>Rate<input required inputMode="decimal" value={line.unit_rate} onChange={(e) => setLine({ ...line, unit_rate: e.target.value })} /></label></div>{error && <div className="form-alert error" role="alert">{error}</div>}<div className="modal-actions"><button type="button" className="outline-button" onClick={() => setShowAddLine(false)} disabled={busy}>Close</button><button className="primary-button" disabled={busy}>{busy ? "Adding…" : "Add line"}</button></div></form></Modal>}
       {error && <div className="form-alert error" role="alert">{error}</div>}
     </section>}
+    <ReceivablesReconciliationPanel />
   </div>;
 }
