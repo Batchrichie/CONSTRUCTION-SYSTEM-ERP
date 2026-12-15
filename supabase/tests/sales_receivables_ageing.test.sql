@@ -14,7 +14,7 @@ SELECT private.seed_default_chart_of_accounts('92000000-0000-4000-8000-000000000
 INSERT INTO public.company_memberships(company_id,user_id,role_id,status,joined_at)
 SELECT '92000000-0000-4000-8000-000000000151',u.user_id,r.id,'active',now()
 FROM (VALUES
- ('91000000-0000-4000-8000-000000000151'::uuid,'owner'),
+ ('91000000-0000-4000-8000-000000000151'::uuid,'accountant'),
  ('91000000-0000-4000-8000-000000000152'::uuid,'viewer')
 ) u(user_id,role_code)
 JOIN public.roles r ON r.code=u.role_code;
