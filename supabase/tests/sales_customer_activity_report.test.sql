@@ -132,25 +132,17 @@ RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000172',true);
 SELECT extensions.throws_ok(
-  $ SELECT * FROM public.sales_receivables_gl_reconciliation('92000000-0000-4000-8000-000000000171','2026-12-15') $,
+  $q$ SELECT * FROM public.sales_receivables_gl_reconciliation('92000000-0000-4000-8000-000000000171','2026-12-15') $q$,
   '42501',
   'You do not have permission to view complete receivables reconciliation for this company',
   'viewer without accounting read permission cannot access the reconciliation'
 );
-SELECT extensions.throws_ok(
-  $ SELECT * FROM public.sales_customer_activity_report('92000000-0000-4000-8000-000000000171','2026-01-01','2026-12-15') $,
-  '42501',
-  'You do not have permission to view complete customer sales reporting for this company',
-  'viewer without complete sales read permissions cannot access the sales report'
-);
-
 SELECT extensions.throws_ok(
   $q$ SELECT * FROM public.sales_customer_activity_report('92000000-0000-4000-8000-000000000171','2026-01-01','2026-12-15') $q$,
   '42501',
   'You do not have permission to view complete customer sales reporting for this company',
   'viewer without complete sales read permissions cannot access the sales report'
 );
-
 RESET ROLE;
 
 SELECT set_config('request.jwt.claim.sub','',true);
