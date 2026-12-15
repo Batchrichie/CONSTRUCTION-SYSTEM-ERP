@@ -40,9 +40,9 @@ BEGIN
   END IF;
 
   RETURN QUERY
-  WITH invoice_activity AS (
+  WITH invoice_effects AS (
     SELECT i.company_id, i.customer_party_id, i.currency_code,
-      sum(t.total_amount)::numeric(20,4) AS amount
+      t.total_amount::numeric(20,4) AS amount
     FROM public.sales_invoices i
     JOIN public.sales_invoice_totals t
       ON t.company_id = i.company_id AND t.invoice_id = i.id
@@ -51,7 +51,27 @@ BEGIN
     WHERE i.company_id = p_company_id
       AND j.status IN ('posted','reversed')
       AND j.journal_date BETWEEN p_start_date AND p_end_date
-    GROUP BY i.company_id, i.customer_party_id, i.currency_code
+
+    UNION ALL
+
+    -- A cancellation is a dated negative sales event in the period in which
+    -- its reversing journal is posted, even if the original invoice is older.
+    SELECT i.company_id, i.customer_party_id, i.currency_code,
+      (-t.total_amount)::numeric(20,4) AS amount
+    FROM public.sales_invoices i
+    JOIN public.sales_invoice_totals t
+      ON t.company_id = i.company_id AND t.invoice_id = i.id
+    JOIN public.journal_entries j
+      ON j.company_id = i.company_id AND j.id = i.cancellation_journal_entry_id
+    WHERE i.company_id = p_company_id
+      AND j.status IN ('posted','reversed')
+      AND j.journal_date BETWEEN p_start_date AND p_end_date
+  ),
+  invoice_activity AS (
+    SELECT company_id, customer_party_id, currency_code,
+      sum(amount)::numeric(20,4) AS amount
+    FROM invoice_effects
+    GROUP BY company_id, customer_party_id, currency_code
   ),
   receipt_activity AS (
     SELECT r.company_id, r.customer_party_id, r.currency_code,
