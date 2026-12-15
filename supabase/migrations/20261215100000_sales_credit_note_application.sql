@@ -264,10 +264,10 @@ SELECT
   i.invoice_date,i.due_date,i.currency_code,i.status,
   (coalesce(t.subtotal,0)-i.discount_amount+i.tax_amount)::numeric(20,4) AS invoice_total,
   coalesce(ra.allocated_amount,0)::numeric(20,4) AS allocated_amount,
-  coalesce(ca.applied_credit_amount,0)::numeric(20,4) AS applied_credit_amount,
   ((coalesce(t.subtotal,0)-i.discount_amount+i.tax_amount)
     -coalesce(ra.allocated_amount,0)-coalesce(ca.applied_credit_amount,0))::numeric(20,4)
-    AS outstanding_amount
+    AS outstanding_amount,
+  coalesce(ca.applied_credit_amount,0)::numeric(20,4) AS applied_credit_amount
 FROM public.sales_invoices i
 LEFT JOIN (
   SELECT li.company_id,li.invoice_id,sum(li.line_total)::numeric(20,4) AS subtotal
