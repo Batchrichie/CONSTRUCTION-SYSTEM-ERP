@@ -403,3 +403,155 @@ h1,.panel-heading h2,.module-status-panel h2,.modal-heading-copy h2,.data-table 
 .sales-workspace-section { display: grid; gap: 1rem; }
 .sales-workspace-section > h3 { margin: 1rem 0 0; }
 .sales-workspace-section .detail-panel { margin-bottom: 0.5rem; }
+
+
+/* Sales & invoicing workspace: responsive layout */
+.sales-workspace-page { min-width: 0; }
+.sales-workspace-tabs { display: flex; flex-wrap: nowrap; gap: 0.6rem; margin: 0 0 1.25rem; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; padding-bottom: 0.35rem; }
+.sales-workspace-tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; flex: 0 0 auto; min-height: 42px; }
+.sales-workspace-section { display: grid; gap: 1rem; min-width: 0; }
+.sales-workspace-section > h3 { margin: 1rem 0 0; }
+.sales-workspace-section .detail-panel { margin-bottom: 0.5rem; min-width: 0; }
+.sales-workspace-section .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; min-width: 0; }
+.sales-workspace-section .page-heading > div { min-width: 0; }
+.sales-workspace-section .page-heading h1,
+.sales-workspace-section .page-heading h2 { overflow-wrap: anywhere; }
+.sales-workspace-section .toolbar { min-width: 0; }
+.sales-workspace-section .search-field { width: min(100%, 420px); min-width: 0; }
+.sales-workspace-section .search-field input { width: 100%; min-width: 0; }
+.sales-workspace-section .table-wrap { width: 100%; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+.sales-workspace-section .data-table { min-width: 720px; }
+.sales-workspace-section .contact-form,
+.sales-workspace-section .inline-form { min-width: 0; }
+.sales-workspace-section input,
+.sales-workspace-section select,
+.sales-workspace-section textarea { max-width: 100%; }
+@media (max-width: 700px) {
+  .sales-workspace-tabs { gap: 0.45rem; margin-bottom: 1rem; }
+  .sales-workspace-tabs button { min-height: 40px; padding: 0.65rem 0.8rem; font-size: 0.78rem; }
+  .sales-workspace-section { gap: 0.85rem; }
+  .sales-workspace-section .page-heading { align-items: stretch; flex-direction: column; gap: 0.75rem; }
+  .sales-workspace-section .page-heading > .primary-button { align-self: flex-start; }
+  .sales-workspace-section .page-heading h1 { font-size: clamp(1.8rem, 8vw, 2.25rem); line-height: 1.15; }
+  .sales-workspace-section .page-heading h2 { font-size: 1.35rem; line-height: 1.25; }
+  .sales-workspace-section .page-subtitle { max-width: 100%; font-size: 0.9rem; line-height: 1.45; }
+  .sales-workspace-section .toolbar { width: 100%; }
+  .sales-workspace-section .search-field { width: 100%; }
+  .sales-workspace-section .detail-panel { padding: 0.9rem; overflow: hidden; }
+  .sales-workspace-section .detail-heading { align-items: flex-start; gap: 0.5rem; }
+  .sales-workspace-section .form-grid,
+  .sales-workspace-section .contact-form { grid-template-columns: minmax(0, 1fr); }
+  .sales-workspace-section .contact-form > label,
+  .sales-workspace-section .contact-form > div { grid-column: 1 / -1; min-width: 0; }
+  .sales-workspace-section .modal-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .sales-workspace-section .modal-actions > button { flex: 1 1 auto; }
+  .sales-workspace-section .invoice-total { grid-template-columns: minmax(0, 1fr) auto; gap: 0.45rem 0.8rem; }
+  .sales-workspace-section .table-wrap .data-table { min-width: 680px; }
+  .sales-workspace-section .form-alert { overflow-wrap: anywhere; }
+}
+@media (max-width: 380px) {
+  .sales-workspace-tabs button { padding: 0.6rem 0.65rem; font-size: 0.72rem; }
+  .sales-workspace-tabs button svg { width: 13px; height: 13px; }
+}
+
+
+/* Responsive dialog forms used by Sales & Invoicing */
+.modal-backdrop { padding: clamp(0.5rem, 2.5vw, 1.5rem); align-items: center; }
+.modal-panel { width: min(100%, 720px); max-height: min(90dvh, 900px); min-width: 0; display: flex; flex-direction: column; }
+.modal-panel.modal-large { width: min(100%, 900px); }
+.modal-panel .modal-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.modal-panel .contact-form,
+.modal-panel .inline-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; min-width: 0; }
+.modal-panel .contact-form > .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem; }
+.modal-panel .contact-form label { display: grid; gap: 0.4rem; min-width: 0; }
+.modal-panel .contact-form input,
+.modal-panel .contact-form select,
+.modal-panel .contact-form textarea { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }
+.modal-panel .modal-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 0.6rem; }
+@media (max-width: 700px) {
+  .modal-backdrop { align-items: flex-end; padding: 0; }
+  .modal-panel,
+  .modal-panel.modal-large { width: 100%; max-width: none; max-height: 92dvh; border-radius: 16px 16px 0 0; }
+  .modal-panel .modal-header { padding: 1rem 1rem 0.85rem; }
+  .modal-panel .modal-body { padding: 0.9rem 1rem calc(1rem + env(safe-area-inset-bottom)); }
+  .modal-panel .modal-heading-copy h2 { font-size: 1.2rem; line-height: 1.3; }
+  .modal-panel .modal-heading-copy p { font-size: 0.85rem; line-height: 1.4; }
+  .modal-panel .contact-form > .form-grid { grid-template-columns: minmax(0, 1fr); }
+  .modal-panel .modal-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .modal-panel .modal-actions > button { width: 100%; min-width: 0; }
+}
+@media (max-width: 360px) {
+  .modal-panel .modal-actions { grid-template-columns: minmax(0, 1fr); }
+}
+
+
+/* Match the established Create Estimate dialog treatment on every screen */
+@media (max-width: 700px) {
+  .modal-backdrop {
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-panel,
+  .modal-panel.modal-large {
+    width: 100%;
+    max-width: 100%;
+    max-height: 84dvh;
+    border-radius: 18px;
+    margin: auto;
+  }
+  .modal-panel .modal-header {
+    flex: 0 0 auto;
+    padding: 22px 20px 18px;
+    gap: 14px;
+  }
+  .modal-panel .modal-heading-copy h2 {
+    margin-bottom: 8px;
+    font-size: clamp(1.35rem, 5vw, 1.65rem);
+    line-height: 1.25;
+  }
+  .modal-panel .modal-heading-copy p {
+    font-size: 0.95rem;
+    line-height: 1.5;
+  }
+  .modal-panel .modal-close {
+    flex: 0 0 auto;
+    width: 48px;
+    height: 48px;
+  }
+  .modal-panel .modal-body {
+    min-height: 0;
+    padding: 22px 20px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .modal-panel .contact-form,
+  .modal-panel .inline-form {
+    gap: 1rem;
+  }
+  .modal-panel .contact-form label {
+    gap: 0.5rem;
+    font-size: 0.9rem;
+  }
+  .modal-panel .contact-form input,
+  .modal-panel .contact-form select,
+  .modal-panel .contact-form textarea {
+    min-height: 52px;
+    padding: 0.8rem 0.95rem;
+    font-size: 1rem;
+  }
+  .modal-panel .contact-form textarea { min-height: 110px; }
+  .modal-panel .contact-form > .form-grid { grid-template-columns: minmax(0, 1fr); }
+  .modal-panel .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+  }
+}
+@media (max-width: 390px) {
+  .modal-backdrop { padding: 10px; }
+  .modal-panel .modal-header { padding: 18px 16px 15px; }
+  .modal-panel .modal-body { padding: 18px 16px; }
+  .modal-panel .modal-heading-copy h2 { font-size: 1.3rem; }
+}

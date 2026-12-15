@@ -3,6 +3,7 @@ import { CreditCard, FileText, Receipt, Wallet } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../contexts/AuthContext";
 import SalesInvoicesPage from "./SalesInvoicesPage";
+import Modal from "../components/Modal";
 
 type Customer = { id: string; legal_name: string; trading_name: string | null };
 type InvoiceBalance = { invoice_id: string; invoice_number: string; customer_party_id: string; invoice_date: string; due_date: string | null; currency_code: string; status: string; invoice_total: number; allocated_amount: number; outstanding_amount: number; applied_credit_amount: number };
@@ -151,7 +152,7 @@ function ReceiptsPanel() {
 
   return <section className="sales-workspace-section">
     <div className="page-heading"><div><p className="eyebrow">CASH RECEIPTS</p><h2>Customer receipts</h2><p className="page-subtitle">Capture payments, post them to the selected account and allocate them to issued invoices.</p></div>{canManage && <button className="primary-button" onClick={() => { setError(""); setShowForm(true); }}><Receipt size={16} /> Record receipt</button>}</div>
-    {showForm && <div className="detail-panel"><form className="contact-form" onSubmit={createReceipt}>
+    {showForm && <Modal title="Record customer receipt" description="Save a receipt draft, then post it before allocating it to issued invoices." eyebrow="CASH RECEIPTS" size="large" onClose={() => setShowForm(false)} closeDisabled={busy}><form className="contact-form" onSubmit={createReceipt}>
       <h3>New customer receipt</h3>
       <div className="form-grid"><label>Customer<select required value={customerId} onChange={(e) => setCustomerId(e.target.value)}><option value="">Select customer</option>{customers.map(c => <option key={c.id} value={c.id}>{c.legal_name}</option>)}</select></label><label>Receipt date<input type="date" required value={receiptDate} onChange={e => setReceiptDate(e.target.value)} /></label></div>
       <div className="form-grid"><label>Amount<input required inputMode="decimal" value={receiptAmount} onChange={e => setReceiptAmount(e.target.value)} placeholder="0.00" /></label><label>Payment method<select value={method} onChange={e => { setMethod(e.target.value as typeof method); setAccountId(""); }}><option value="cash">Cash</option><option value="bank">Bank</option><option value="mobile_money">Mobile money</option></select></label></div>
@@ -160,14 +161,14 @@ function ReceiptsPanel() {
       {accountsQ.error && <div className="form-alert error" role="alert">{(accountsQ.error as Error).message}</div>}
       {error && <div className="form-alert error" role="alert">{error}</div>}
       <div className="modal-actions"><button type="button" className="outline-button" onClick={() => setShowForm(false)} disabled={busy}>Close</button><button className="primary-button" disabled={busy || !canManage}>{busy ? "Saving…" : "Save receipt draft"}</button></div>
-    </form></div>}
-    {allocating && <div className="detail-panel"><form className="contact-form" onSubmit={allocateReceipt}>
+    </form></Modal>}
+    {allocating && <Modal title={`Allocate ${allocating.receipt_number}`} description="Apply the posted receipt to an issued customer invoice." eyebrow="CASH RECEIPTS" size="medium" onClose={() => setAllocating(null)} closeDisabled={busy}><form className="contact-form" onSubmit={allocateReceipt}>
       <h3>Allocate {allocating.receipt_number}</h3><p>Unallocated amount: <strong>{amount(allocating.unallocated_amount, allocating.currency_code)}</strong></p>
       <label>Issued invoice<select required value={invoiceId} onChange={e => { setInvoiceId(e.target.value); const selected = (invoicesQ.data ?? []).find(i => i.invoice_id === e.target.value); setAllocationAmount(selected ? String(Math.min(selected.outstanding_amount, allocating.unallocated_amount)) : ""); }}><option value="">Select invoice</option>{(invoicesQ.data ?? []).map(i => <option key={i.invoice_id} value={i.invoice_id}>{i.invoice_number} · Outstanding {amount(i.outstanding_amount, i.currency_code)}</option>)}</select></label>
       <label>Allocation amount<input required inputMode="decimal" value={allocationAmount} onChange={e => setAllocationAmount(e.target.value)} /></label>
       {error && <div className="form-alert error" role="alert">{error}</div>}
       <div className="modal-actions"><button type="button" className="outline-button" onClick={() => setAllocating(null)} disabled={busy}>Close</button><button className="primary-button" disabled={busy || !canAllocate || allocating.status !== "posted"}>{busy ? "Allocating…" : "Allocate receipt"}</button></div>
-    </form></div>}
+    </form></Modal>}
     {receivablesQ.isLoading ? <p>Loading customer balances…</p> : receivablesQ.error ? <div className="form-alert error" role="alert">{(receivablesQ.error as Error).message}</div> : <div className="table-wrap"><table className="data-table"><thead><tr><th>Customer</th><th>Currency</th><th>Invoice balance</th><th>Unapplied receipts</th><th>Unapplied credits</th><th className="numeric">Net receivable</th></tr></thead><tbody>{(receivablesQ.data ?? []).map((r, i) => <tr key={r.customer_party_id + r.currency_code + i}><td>{customerName(r.customer_party_id)}</td><td>{r.currency_code}</td><td>{amount(r.invoice_outstanding, r.currency_code)}</td><td>{amount(r.unapplied_receipts, r.currency_code)}</td><td>{amount(r.unapplied_credit_notes, r.currency_code)}</td><td className="numeric"><strong>{amount(r.net_receivable, r.currency_code)}</strong></td></tr>)}</tbody></table>{(receivablesQ.data ?? []).length === 0 && <p className="empty-state">No customer receivables recorded yet.</p>}</div>}
     <h3>Receipt register</h3>
     {receiptsQ.isLoading ? <p>Loading receipts…</p> : receiptsQ.error ? <div className="form-alert error" role="alert">{(receiptsQ.error as Error).message}</div> : <div className="table-wrap"><table className="data-table"><thead><tr><th>Receipt</th><th>Customer</th><th>Date</th><th>Status</th><th>Allocated</th><th>Unallocated</th><th className="numeric">Amount</th><th>Actions</th></tr></thead><tbody>{receipts.map(r => <tr key={r.receipt_id}><td>{r.receipt_number}</td><td>{customerName(r.customer_party_id)}</td><td>{r.receipt_date}</td><td><span className={"status-pill status-" + r.status}>{r.status}</span></td><td>{amount(r.allocated_amount, r.currency_code)}</td><td>{amount(r.unallocated_amount, r.currency_code)}</td><td className="numeric">{amount(r.amount, r.currency_code)}</td><td>{r.status === "draft" && canPost ? <button className="text-button" disabled={busy} onClick={() => void postReceipt(r)}>Post</button> : null}{r.status === "posted" && r.unallocated_amount > 0 && canAllocate ? <button className="text-button" disabled={busy} onClick={() => { setError(""); setAllocating(r); }}>Allocate</button> : null}</td></tr>)}</tbody></table>{receipts.length === 0 && <p className="empty-state">No customer receipts recorded yet.</p>}</div>}
@@ -281,7 +282,7 @@ function CreditNotesPanel() {
   }
   return <section className="sales-workspace-section">
     <div className="page-heading"><div><p className="eyebrow">CREDIT NOTES</p><h2>Customer credit notes</h2><p className="page-subtitle">Create a credit against an issued invoice, issue the adjustment and apply it to the original invoice.</p></div>{canManage && <button className="primary-button" onClick={() => { setError(""); setShowForm(true); }}><CreditCard size={16} /> New credit note</button>}</div>
-    {showForm && <div className="detail-panel"><form className="contact-form" onSubmit={createCredit}>
+    {showForm && <Modal title="Create credit note" description="Prepare a credit note against an issued invoice. Review it before issuing." eyebrow="CREDIT NOTES" size="large" onClose={() => setShowForm(false)} closeDisabled={busy}><form className="contact-form" onSubmit={createCredit}>
       <h3>New credit note draft</h3>
       <label>Original invoice<select required value={invoiceId} onChange={e => setInvoiceId(e.target.value)}><option value="">Select issued invoice</option>{invoices.map(i => <option key={i.invoice_id} value={i.invoice_id}>{i.invoice_number} · {customerName(i.customer_party_id)} · Outstanding {amount(i.outstanding_amount, i.currency_code)}</option>)}</select></label>
       <label>Reason<input required minLength={3} maxLength={500} value={reason} onChange={e => setReason(e.target.value)} placeholder="Reason for credit note" /></label>
@@ -291,13 +292,13 @@ function CreditNotesPanel() {
       <p className="form-hint">Tax-bearing credit notes are not enabled until the company tax configuration is supported. The database validates the credit against the original invoice.</p>
       {error && <div className="form-alert error" role="alert">{error}</div>}
       <div className="modal-actions"><button type="button" className="outline-button" onClick={() => setShowForm(false)} disabled={busy}>Close</button><button className="primary-button" disabled={busy || !canManage}>{busy ? "Saving…" : "Save credit note draft"}</button></div>
-    </form></div>}
-    {selected && <div className="detail-panel"><form className="contact-form" onSubmit={applyCredit}>
+    </form></Modal>}
+    {selected && <Modal title={`Apply ${selected.credit_note_number}`} description="Apply the available credit to its original invoice." eyebrow="CREDIT NOTES" size="medium" onClose={() => setSelected(null)} closeDisabled={busy}><form className="contact-form" onSubmit={applyCredit}>
       <h3>Apply {selected.credit_note_number}</h3><p>Original invoice: {invoices.find(i => i.invoice_id === selected.invoice_id)?.invoice_number ?? "Original invoice"} · Unapplied credit: <strong>{amount(selected.unapplied_amount, selected.currency_code)}</strong></p>
       <label>Amount to apply<input required inputMode="decimal" value={applyAmount} onChange={e => setApplyAmount(e.target.value)} /></label>
       {error && <div className="form-alert error" role="alert">{error}</div>}
       <div className="modal-actions"><button type="button" className="outline-button" onClick={() => setSelected(null)} disabled={busy}>Close</button><button className="primary-button" disabled={busy || !canApply || selected.status !== "issued" || selected.unapplied_amount <= 0}>{busy ? "Applying…" : "Apply to original invoice"}</button></div>
-    </form></div>}
+    </form></Modal>}
     {creditsQ.isLoading ? <p>Loading credit notes…</p> : creditsQ.error ? <div className="form-alert error" role="alert">{(creditsQ.error as Error).message}</div> : <div className="table-wrap"><table className="data-table"><thead><tr><th>Credit note</th><th>Customer</th><th>Date</th><th>Reason</th><th>Status</th><th>Applied</th><th>Unapplied</th><th className="numeric">Total</th><th>Actions</th></tr></thead><tbody>{(creditsQ.data ?? []).map(c => <tr key={c.credit_note_id}><td>{c.credit_note_number}</td><td>{customerName(c.customer_party_id)}</td><td>{c.credit_note_date}</td><td>{c.reason}</td><td><span className={"status-pill status-" + c.status}>{c.status}</span></td><td>{amount(c.applied_amount, c.currency_code)}</td><td>{amount(c.unapplied_amount, c.currency_code)}</td><td className="numeric">{amount(c.total_amount, c.currency_code)}</td><td>{c.status === "draft" && canIssue ? <button className="text-button" disabled={busy} onClick={() => void issueCredit(c)}>Issue</button> : null}{c.status === "issued" && c.unapplied_amount > 0 && canApply ? <button className="text-button" disabled={busy} onClick={() => { const originalInvoice = invoices.find(i => i.invoice_id === c.invoice_id); setError(""); setSelected(c); setApplyAmount(String(Math.min(c.unapplied_amount, originalInvoice?.outstanding_amount ?? c.unapplied_amount))); }}>Apply</button> : null}</td></tr>)}</tbody></table>{(creditsQ.data ?? []).length === 0 && <p className="empty-state">No customer credit notes recorded yet.</p>}</div>}
     {notice && <div className="form-alert" role="status">{notice}</div>}{error && !showForm && !selected && <div className="form-alert error" role="alert">{error}</div>}
   </section>;
@@ -305,7 +306,7 @@ function CreditNotesPanel() {
 
 export default function SalesWorkspacePage() {
   const [tab, setTab] = useState<"invoices" | "receipts" | "credits">("invoices");
-  return <div className="page-content">
+  return <div className="page-content sales-workspace-page">
     <div className="toolbar sales-workspace-tabs" role="tablist" aria-label="Sales and invoicing sections">
       <button type="button" role="tab" aria-selected={tab === "invoices"} className={tab === "invoices" ? "primary-button" : "outline-button"} onClick={() => setTab("invoices")}><FileText size={15} /> Invoices</button>
       <button type="button" role="tab" aria-selected={tab === "receipts"} className={tab === "receipts" ? "primary-button" : "outline-button"} onClick={() => setTab("receipts")}><Wallet size={15} /> Receipts &amp; balances</button>
