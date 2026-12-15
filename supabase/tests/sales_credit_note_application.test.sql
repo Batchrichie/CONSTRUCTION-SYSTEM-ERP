@@ -35,19 +35,19 @@ SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000087',true);
 SELECT public.issue_sales_invoice('92000000-0000-4000-8000-000000000087','96000000-0000-4000-8000-000000000087');
 
-INSERT INTO public.sales_credit_notes(company_id,invoice_id,customer_party_id,credit_note_date,currency_code,reason,created_by)
+INSERT INTO public.sales_credit_notes(id,company_id,invoice_id,customer_party_id,credit_note_date,currency_code,reason,created_by)
 VALUES('92000000-0000-4000-8000-000000000087','96000000-0000-4000-8000-000000000087','93000000-0000-4000-8000-000000000087','2026-06-10','GHS','Returned construction materials','91000000-0000-4000-8000-000000000087')
 RETURNING id \gset
 INSERT INTO public.sales_credit_note_items(company_id,credit_note_id,line_number,description,unit,quantity,unit_rate)
 VALUES('92000000-0000-4000-8000-000000000087','98000000-0000-4000-8000-000000000087',1,'Returned materials','item',1,60);
-SELECT public.issue_sales_credit_note('92000000-0000-4000-8000-000000000087',:'id');
+SELECT public.issue_sales_credit_note('92000000-0000-4000-8000-000000000087','98000000-0000-4000-8000-000000000087');
 
 SELECT extensions.ok(
  has_function_privilege('authenticated','public.allocate_sales_credit_note(uuid,uuid,numeric,text)','EXECUTE'),
  'authenticated users can call the controlled credit-note application RPC'
 );
 SELECT extensions.is(
- (SELECT unapplied_amount FROM public.sales_credit_note_balances WHERE credit_note_id=:'id'),
+ (SELECT unapplied_amount FROM public.sales_credit_note_balances WHERE credit_note_id='98000000-0000-4000-8000-000000000087'),
  60::numeric,'issued credit note starts with its full amount unapplied'
 );
 SELECT extensions.is(
@@ -58,8 +58,8 @@ SELECT extensions.is(
 );
 
 SELECT extensions.is(
- public.allocate_sales_credit_note('92000000-0000-4000-8000-000000000087',:'id',20,'phase863-apply-001'),
- public.allocate_sales_credit_note('92000000-0000-4000-8000-000000000087',:'id',20,'phase863-apply-001'),
+ public.allocate_sales_credit_note('92000000-0000-4000-8000-000000000087','98000000-0000-4000-8000-000000000087',20,'phase863-apply-001'),
+ public.allocate_sales_credit_note('92000000-0000-4000-8000-000000000087','98000000-0000-4000-8000-000000000087',20,'phase863-apply-001'),
  'repeating the same application request returns the original allocation id'
 );
 SELECT extensions.lives_ok(
@@ -76,7 +76,7 @@ SELECT extensions.is(
  40::numeric,'credit-note applications reduce invoice outstanding without a second journal'
 );
 SELECT extensions.is(
- (SELECT unapplied_amount FROM public.sales_credit_note_balances WHERE credit_note_id=:'id'),
+ (SELECT unapplied_amount FROM public.sales_credit_note_balances WHERE credit_note_id='98000000-0000-4000-8000-000000000087'),
  0::numeric,'fully applied credit note has no unapplied balance'
 );
 SELECT extensions.is(
