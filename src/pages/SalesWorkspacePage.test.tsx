@@ -16,7 +16,7 @@ vi.mock("../contexts/AuthContext", () => ({
 function builder(data: unknown[] = []) {
   const result = { data, error: null };
   const b: Record<string, unknown> = {};
-  for (const method of ["select", "eq", "order", "gt"]) b[method] = vi.fn(() => b);
+  for (const method of ["select", "eq", "order", "gt", "in"]) b[method] = vi.fn(() => b);
   b.insert = vi.fn(() => b);
   b.single = vi.fn(() => Promise.resolve({ data: { id: "new-record" }, error: null }));
   b.then = (resolve: (value: typeof result) => unknown, reject?: (reason: unknown) => unknown) => Promise.resolve(result).then(resolve, reject);
@@ -49,6 +49,31 @@ describe("sales and invoicing workspace", () => {
     expect(await screen.findByRole("heading", { name: "Customer credit notes" })).toBeInTheDocument();
     await waitFor(() => expect(mocks.from).toHaveBeenCalledWith("sales_credit_note_balances"));
   });
+  it("opens the customer statement workspace and loads its customer selector", async () => {
+    renderPage();
+    fireEvent.click(screen.getByRole("tab", { name: /customer statements/i }));
+    expect(await screen.findByRole("heading", { name: "Customer statements" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Customer")).toBeInTheDocument();
+    await waitFor(() => expect(mocks.from).toHaveBeenCalledWith("business_parties"));
+  });
+  it("shows receipt history details from immutable allocation records", async () => {
+    mocks.from.mockImplementation((table: string) => table === "business_parties" ? builder([{ id: "customer-1", legal_name: "Test Customer", trading_name: null }]) : table === "sales_receipt_balances" ? builder([{ receipt_id: "receipt-1", receipt_number: "RCT-0001", customer_party_id: "customer-1", receipt_date: "2026-12-01", currency_code: "GHS", amount: 100, status: "posted", allocated_amount: 60, unallocated_amount: 40 }]) : builder([]));
+    renderPage();
+    fireEvent.click(screen.getByRole("tab", { name: /receipts & balances/i }));
+    fireEvent.click(await screen.findByRole("button", { name: "Details" }));
+    expect(await screen.findByRole("dialog", { name: "RCT-0001" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Invoice allocations" })).toBeInTheDocument();
+  });
+  it("shows credit-note application history details", async () => {
+    mocks.from.mockImplementation((table: string) => table === "business_parties" ? builder([{ id: "customer-1", legal_name: "Test Customer", trading_name: null }]) : table === "sales_credit_note_balances" ? builder([{ credit_note_id: "credit-1", credit_note_number: "CN-0001", invoice_id: "invoice-1", customer_party_id: "customer-1", credit_note_date: "2026-12-01", currency_code: "GHS", reason: "Scope reduction", status: "issued", total_amount: 50, applied_amount: 25, unapplied_amount: 25 }]) : builder([]));
+    renderPage();
+    fireEvent.click(screen.getByRole("tab", { name: /credit notes/i }));
+    fireEvent.click(await screen.findByRole("button", { name: "Details" }));
+    expect(await screen.findByRole("dialog", { name: "CN-0001" })).toBeInTheDocument();
+    expect(screen.getByText("Scope reduction")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Applications to original invoice" })).toBeInTheDocument();
+  });
+
   it("opens receipt entry as a popup dialog", async () => {
     renderPage();
     fireEvent.click(screen.getByRole("tab", { name: /receipts & balances/i }));
