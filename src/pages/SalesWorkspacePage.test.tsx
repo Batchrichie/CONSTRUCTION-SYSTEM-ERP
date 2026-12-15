@@ -33,6 +33,8 @@ describe("sales and invoicing workspace", () => {
     expect(screen.getByRole("tab", { name: /invoices/i })).toHaveAttribute("aria-selected", "true");
     await waitFor(() => expect(mocks.from).toHaveBeenCalledWith("sales_invoice_totals"));
     expect(await screen.findByRole("heading", { name: "Sales Invoices" })).toBeInTheDocument();
+    expect(screen.queryByText("\\n")).not.toBeInTheDocument();
+    expect(screen.getByRole("tablist", { name: "Sales and invoicing sections" })).toHaveClass("sales-workspace-tabs");
   });
   it("opens receipt and customer balance workflows", async () => {
     renderPage();
