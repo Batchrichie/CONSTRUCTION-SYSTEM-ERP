@@ -29,6 +29,25 @@ describe("sales invoice workspace", () => {
     await waitFor(() => expect(mocks.from).toHaveBeenCalledWith("sales_invoice_totals"));
     expect(await screen.findByText("No invoices found")).toBeInTheDocument();
   });
+  it("shows register totals and filters invoices by status", async () => {
+    mocks.from.mockImplementation((table: string) => {
+      if (table === "sales_invoice_totals") return builder([
+        { invoice_id: "draft-1", invoice_number: "INV-DRAFT", customer_party_id: "customer-1", project_id: null, title: "Draft work", invoice_date: "2026-12-01", due_date: null, currency_code: "GHS", status: "draft", subtotal: 100, discount_amount: 0, tax_amount: 0, total_amount: 100 },
+        { invoice_id: "issued-1", invoice_number: "INV-ISSUED", customer_party_id: "customer-1", project_id: null, title: "Issued work", invoice_date: "2026-12-02", due_date: null, currency_code: "GHS", status: "issued", subtotal: 200, discount_amount: 0, tax_amount: 0, total_amount: 200 },
+      ]);
+      if (table === "business_parties") return builder([{ id: "customer-1", legal_name: "Test Customer", trading_name: null }]);
+      return builder([]);
+    });
+    renderPage();
+    expect(await screen.findByText("INV-DRAFT")).toBeInTheDocument();
+    expect(screen.getByText("Total invoices").parentElement).toHaveTextContent("2");
+    expect(screen.getByText("Drafts").parentElement).toHaveTextContent("1");
+    expect(screen.getByText("Issued").parentElement).toHaveTextContent("1");
+    fireEvent.click(screen.getByRole("button", { name: "Issued" }));
+    expect(screen.getByText("INV-ISSUED")).toBeInTheDocument();
+    expect(screen.queryByText("INV-DRAFT")).not.toBeInTheDocument();
+  });
+
   it("opens the draft invoice form and exposes its first line fields", async () => {
     renderPage();
     await waitFor(() => expect(mocks.from).toHaveBeenCalledWith("sales_invoice_totals"));
