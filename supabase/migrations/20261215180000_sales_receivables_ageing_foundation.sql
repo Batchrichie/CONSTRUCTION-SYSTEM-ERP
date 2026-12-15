@@ -41,8 +41,10 @@ BEGIN
     RAISE EXCEPTION 'Company and reporting date are required' USING errcode = '22023';
   END IF;
 
-  IF NOT private.has_company_permission(p_company_id, 'sales_invoices.read') THEN
-    RAISE EXCEPTION 'You do not have permission to view customer receivables for this company'
+  IF NOT private.has_company_permission(p_company_id, 'sales_invoices.read')
+     OR NOT private.has_company_permission(p_company_id, 'sales_receipts.read')
+     OR NOT private.has_company_permission(p_company_id, 'sales_credit_notes.read') THEN
+    RAISE EXCEPTION 'You do not have permission to view complete customer receivables ageing for this company'
       USING errcode = '42501';
   END IF;
 
