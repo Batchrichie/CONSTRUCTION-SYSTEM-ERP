@@ -395,3 +395,11 @@ h1,.panel-heading h2,.module-status-panel h2,.modal-heading-copy h2,.data-table 
 :root[data-theme='dark'] .estimate-status.rejected,
 :root[data-theme='dark'] .estimate-status.cancelled{background:#452326;color:#ffaaa5}
 @media(prefers-reduced-motion:reduce){.theme-toggle{transition:none}}
+
+
+/* Sales & Invoicing workspace tabs and workflow sections. */
+.sales-workspace-tabs { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 1.25rem; }
+.sales-workspace-tabs button { display: inline-flex; align-items: center; gap: 0.45rem; }
+.sales-workspace-section { display: grid; gap: 1rem; }
+.sales-workspace-section > h3 { margin: 1rem 0 0; }
+.sales-workspace-section .detail-panel { margin-bottom: 0.5rem; }
