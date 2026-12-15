@@ -10,9 +10,10 @@ vi.mock("../contexts/AuthContext", () => ({
 }));
 function builder(data: unknown[] = []) {
   const result = { data, error: null }; const b: Record<string, unknown> = {};
-  for (const method of ["select", "eq", "order"]) b[method] = vi.fn(() => b);
+  for (const method of ["select", "eq", "order", "in"]) b[method] = vi.fn(() => b);
   b.insert = vi.fn(() => b);
   b.single = vi.fn(() => Promise.resolve({ data: { id: "invoice-1" }, error: null }));
+  b.maybeSingle = vi.fn(() => Promise.resolve({ data: null, error: null }));
   b.then = (resolve: (value: typeof result) => unknown, reject?: (reason: unknown) => unknown) => Promise.resolve(result).then(resolve, reject);
   return b;
 }
@@ -53,6 +54,32 @@ describe("sales invoice workspace", () => {
     renderPage({ createdInvoiceId: "invoice-1" });
     expect(await screen.findByRole("heading", { name: /INV-0001 · Office block construction/i })).toBeInTheDocument();
     expect(await screen.findByText("Concrete works")).toBeInTheDocument();
+  });
+
+  it("shows invoice balance and receipt/credit allocation history in the detail view", async () => {
+    const queried: string[] = [];
+    mocks.from.mockImplementation((table: string) => {
+      queried.push(table);
+      if (table === "sales_invoice_totals") return builder([{
+        invoice_id: "invoice-1", invoice_number: "INV-0001", customer_party_id: "customer-1",
+        project_id: null, title: "Test invoice", invoice_date: "2026-11-30",
+        due_date: null, currency_code: "GHS", status: "issued", subtotal: 200,
+        discount_amount: 0, tax_amount: 0, total_amount: 200,
+      }]);
+      if (table === "business_parties") return builder([{ id: "customer-1", legal_name: "Test Customer", trading_name: null }]);
+      if (table === "sales_invoice_items") return builder([{ id: "line-1", line_number: 1, description: "Concrete works", unit: "m3", quantity: 2, unit_rate: 100, line_total: 200 }]);
+      return builder([]);
+    });
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "INV-0001" }));
+    expect(await screen.findByRole("heading", { name: "Payment and credit position" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Receipt allocations" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Credit-note applications" })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(queried).toContain("sales_invoice_balances");
+      expect(queried).toContain("sales_receipt_allocations");
+      expect(queried).toContain("sales_credit_note_allocations");
+    });
   });
 
   it("issues a draft invoice through the controlled RPC", async () => {

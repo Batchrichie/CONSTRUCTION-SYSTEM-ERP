@@ -59,6 +59,29 @@ export default function SalesInvoicesPage() {
     if (error) throw error; return (data ?? []) as InvoiceLine[];
   }});
 
+  const invoiceBalanceQ = useQuery({ queryKey: ["sales-invoice-detail-balance", company?.id, selectedId], enabled: Boolean(client && company && selectedId), queryFn: async () => {
+    const { data, error } = await client!.from("sales_invoice_balances").select("invoice_total,allocated_amount,applied_credit_amount,outstanding_amount").eq("company_id", company!.id).eq("invoice_id", selectedId!).maybeSingle();
+    if (error) throw error; return data as { invoice_total: number; allocated_amount: number; applied_credit_amount: number; outstanding_amount: number } | null;
+  }});
+  const receiptApplicationsQ = useQuery({ queryKey: ["sales-invoice-receipt-applications", company?.id, selectedId], enabled: Boolean(client && company && selectedId), queryFn: async () => {
+    const { data, error } = await client!.from("sales_receipt_allocations").select("id,receipt_id,amount,allocated_at").eq("company_id", company!.id).eq("invoice_id", selectedId!).order("allocated_at", { ascending: false });
+    if (error) throw error; return data ?? [];
+  }});
+  const creditApplicationsQ = useQuery({ queryKey: ["sales-invoice-credit-applications", company?.id, selectedId], enabled: Boolean(client && company && selectedId), queryFn: async () => {
+    const { data, error } = await client!.from("sales_credit_note_allocations").select("id,credit_note_id,amount,allocated_at").eq("company_id", company!.id).eq("invoice_id", selectedId!).order("allocated_at", { ascending: false });
+    if (error) throw error; return data ?? [];
+  }});
+  const receiptIds = [...new Set((receiptApplicationsQ.data ?? []).map((item) => item.receipt_id))];
+  const creditNoteIds = [...new Set((creditApplicationsQ.data ?? []).map((item) => item.credit_note_id))];
+  const receiptRefsQ = useQuery({ queryKey: ["sales-invoice-receipt-refs", company?.id, receiptIds], enabled: Boolean(client && company && receiptIds.length), queryFn: async () => {
+    const { data, error } = await client!.from("sales_receipts").select("id,receipt_number,receipt_date,currency_code").eq("company_id", company!.id).in("id", receiptIds);
+    if (error) throw error; return data ?? [];
+  }});
+  const creditRefsQ = useQuery({ queryKey: ["sales-invoice-credit-refs", company?.id, creditNoteIds], enabled: Boolean(client && company && creditNoteIds.length), queryFn: async () => {
+    const { data, error } = await client!.from("sales_credit_notes").select("id,credit_note_number,credit_note_date,currency_code,reason").eq("company_id", company!.id).in("id", creditNoteIds);
+    if (error) throw error; return data ?? [];
+  }});
+
   async function refresh() {
     if (!company) return;
     await Promise.all([qc.invalidateQueries({ queryKey: ["sales-invoices", company.id] }), qc.invalidateQueries({ queryKey: ["sales-invoice-lines", company.id, selectedId] })]);
@@ -166,6 +189,19 @@ export default function SalesInvoicesPage() {
     {notice && <div className="form-alert" role="status">{notice}</div>}
     {selected && <section className="detail-panel"><div className="detail-heading"><div><p className="eyebrow">INVOICE DETAILS</p><h2>{selected.invoice_number} · {selected.title}</h2><p>{customers.find((customer) => customer.id === selected.customer_party_id)?.legal_name ?? "Customer"} · {selected.status}</p></div><button className="icon-button" aria-label="Close invoice details" onClick={() => setSelectedId(null)}><X size={16} /></button></div>
       <div className="table-wrap"><table className="data-table"><thead><tr><th>Description</th><th>Qty</th><th>Rate</th><th className="numeric">Line total</th></tr></thead><tbody>{(linesQ.data ?? []).map((item) => <tr key={item.id}><td>{item.description}</td><td>{item.quantity} {item.unit}</td><td>{money(item.unit_rate, selected.currency_code)}</td><td className="numeric">{money(item.line_total, selected.currency_code)}</td></tr>)}</tbody></table></div>
+      <section className="invoice-settlement-details" aria-label="Invoice settlement details">
+        <h3>Payment and credit position</h3>
+        {invoiceBalanceQ.isLoading ? <p>Loading invoice balance…</p> : invoiceBalanceQ.error ? <div className="form-alert error" role="alert">{(invoiceBalanceQ.error as Error).message}</div> : invoiceBalanceQ.data ? <div className="invoice-total">
+          <span>Invoice total</span><strong>{money(invoiceBalanceQ.data.invoice_total, selected.currency_code)}</strong>
+          <span>Receipts allocated</span><strong>{money(invoiceBalanceQ.data.allocated_amount, selected.currency_code)}</strong>
+          <span>Credit notes applied</span><strong>{money(invoiceBalanceQ.data.applied_credit_amount, selected.currency_code)}</strong>
+          <span>Outstanding balance</span><strong>{money(invoiceBalanceQ.data.outstanding_amount, selected.currency_code)}</strong>
+        </div> : <p>No issued balance is available for this draft invoice.</p>}
+        <h4>Receipt allocations</h4>
+        {receiptApplicationsQ.isLoading ? <p>Loading receipt history…</p> : receiptApplicationsQ.error ? <div className="form-alert error" role="alert">{(receiptApplicationsQ.error as Error).message}</div> : (receiptApplicationsQ.data ?? []).length ? <div className="table-wrap"><table className="data-table"><thead><tr><th>Receipt</th><th>Allocated on</th><th className="numeric">Amount</th></tr></thead><tbody>{(receiptApplicationsQ.data ?? []).map((allocation) => { const receipt = (receiptRefsQ.data ?? []).find((item) => item.id === allocation.receipt_id); return <tr key={allocation.id}><td>{receipt?.receipt_number ?? "Receipt"}</td><td>{new Date(allocation.allocated_at).toLocaleDateString("en-GB")}</td><td className="numeric">{money(Number(allocation.amount), selected.currency_code)}</td></tr>; })}</tbody></table></div> : <p className="empty-state">No receipts have been allocated to this invoice.</p>}
+        <h4>Credit-note applications</h4>
+        {creditApplicationsQ.isLoading ? <p>Loading credit history…</p> : creditApplicationsQ.error ? <div className="form-alert error" role="alert">{(creditApplicationsQ.error as Error).message}</div> : (creditApplicationsQ.data ?? []).length ? <div className="table-wrap"><table className="data-table"><thead><tr><th>Credit note</th><th>Reason</th><th>Applied on</th><th className="numeric">Amount</th></tr></thead><tbody>{(creditApplicationsQ.data ?? []).map((allocation) => { const credit = (creditRefsQ.data ?? []).find((item) => item.id === allocation.credit_note_id); return <tr key={allocation.id}><td>{credit?.credit_note_number ?? "Credit note"}</td><td>{credit?.reason ?? "—"}</td><td>{new Date(allocation.allocated_at).toLocaleDateString("en-GB")}</td><td className="numeric">{money(Number(allocation.amount), selected.currency_code)}</td></tr>; })}</tbody></table></div> : <p className="empty-state">No credit notes have been applied to this invoice.</p>}
+      </section>
       <div className="invoice-total"><span>Subtotal</span><strong>{money(selected.subtotal, selected.currency_code)}</strong><span>Discount</span><strong>{money(selected.discount_amount, selected.currency_code)}</strong><span>Tax</span><strong>{money(selected.tax_amount, selected.currency_code)}</strong><span>Total</span><strong>{money(selected.total_amount, selected.currency_code)}</strong></div>
       {selected.status === "draft" && canIssue && <div className="modal-actions"><button type="button" className="primary-button" disabled={busy} onClick={issueInvoice}>{busy ? "Processing…" : "Issue invoice"}</button></div>}
       {(selected.status === "draft" || selected.status === "issued") && canCancel && <div className="modal-actions"><button type="button" className="outline-button" disabled={busy} onClick={() => { setError(""); setShowCancel(true); }}>Cancel invoice</button></div>}
