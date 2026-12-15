@@ -22,6 +22,7 @@ export default function SalesInvoicesPage() {
   const [search, setSearch] = useState("");
   const [showCreate, setShowCreate] = useState(false);
   const [showCancel, setShowCancel] = useState(false);
+  const [showAddLine, setShowAddLine] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
   const [notice, setNotice] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(() => {
@@ -133,7 +134,7 @@ export default function SalesInvoicesPage() {
       const nextNumber = (linesQ.data ?? []).reduce((max, item) => Math.max(max, item.line_number), 0) + 1;
       const { error } = await client.from("sales_invoice_items").insert({ company_id: company.id, invoice_id: selected.invoice_id, line_number: nextNumber, description: line.description.trim(), unit: line.unit.trim() || "item", quantity: line.quantity, unit_rate: line.unit_rate });
       if (error) throw error;
-      setLine({ description: "", unit: "item", quantity: "1", unit_rate: "0" }); await refresh();
+      setLine({ description: "", unit: "item", quantity: "1", unit_rate: "0" }); setShowAddLine(false); await refresh();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not add invoice line."); }
     finally { setBusy(false); }
   }
@@ -168,7 +169,8 @@ export default function SalesInvoicesPage() {
       <div className="invoice-total"><span>Subtotal</span><strong>{money(selected.subtotal, selected.currency_code)}</strong><span>Discount</span><strong>{money(selected.discount_amount, selected.currency_code)}</strong><span>Tax</span><strong>{money(selected.tax_amount, selected.currency_code)}</strong><span>Total</span><strong>{money(selected.total_amount, selected.currency_code)}</strong></div>
       {selected.status === "draft" && canIssue && <div className="modal-actions"><button type="button" className="primary-button" disabled={busy} onClick={issueInvoice}>{busy ? "Processing…" : "Issue invoice"}</button></div>}
       {(selected.status === "draft" || selected.status === "issued") && canCancel && <div className="modal-actions"><button type="button" className="outline-button" disabled={busy} onClick={() => { setError(""); setShowCancel(true); }}>Cancel invoice</button></div>}
-      {selected.status === "draft" && canManage && <form className="inline-form" onSubmit={addLine}><h3>Add another line</h3><label>Description<input required value={line.description} onChange={(e) => setLine({ ...line, description: e.target.value })} /></label><label>Unit<input value={line.unit} onChange={(e) => setLine({ ...line, unit: e.target.value })} /></label><label>Quantity<input required value={line.quantity} onChange={(e) => setLine({ ...line, quantity: e.target.value })} /></label><label>Rate<input required value={line.unit_rate} onChange={(e) => setLine({ ...line, unit_rate: e.target.value })} /></label><button className="outline-button" disabled={busy}>Add line</button></form>}
+      {selected.status === "draft" && canManage && <div className="modal-actions"><button type="button" className="outline-button" disabled={busy} onClick={() => { setError(""); setShowAddLine(true); }}>Add invoice line</button></div>}
+      {showAddLine && selected && <Modal title="Add invoice line" description={`Add another item to draft ${selected.invoice_number}.`} eyebrow="SALES / RECEIVABLES" size="medium" onClose={() => setShowAddLine(false)} closeDisabled={busy}><form className="contact-form" onSubmit={addLine}><label>Description<input required value={line.description} onChange={(e) => setLine({ ...line, description: e.target.value })} /></label><div className="form-grid"><label>Unit<input value={line.unit} onChange={(e) => setLine({ ...line, unit: e.target.value })} /></label><label>Quantity<input required inputMode="decimal" value={line.quantity} onChange={(e) => setLine({ ...line, quantity: e.target.value })} /></label><label>Rate<input required inputMode="decimal" value={line.unit_rate} onChange={(e) => setLine({ ...line, unit_rate: e.target.value })} /></label></div>{error && <div className="form-alert error" role="alert">{error}</div>}<div className="modal-actions"><button type="button" className="outline-button" onClick={() => setShowAddLine(false)} disabled={busy}>Close</button><button className="primary-button" disabled={busy}>{busy ? "Adding…" : "Add line"}</button></div></form></Modal>}
       {error && <div className="form-alert error" role="alert">{error}</div>}
     </section>}
   </div>;
