@@ -99,10 +99,76 @@ BEGIN
     GROUP BY cn.company_id, cn.customer_party_id, cn.currency_code
   ),
   outstanding AS (
-    SELECT a.company_id, a.customer_party_id, a.currency_code,
-      sum(a.outstanding_amount)::numeric(20,4) AS amount
-    FROM public.sales_receivables_ageing(p_company_id, p_end_date) a
-    GROUP BY a.company_id, a.customer_party_id, a.currency_code
+    -- Reconstruct the customer control balance as at period end. This includes
+    -- unapplied posted receipts and unapplied issued credits, so it reconciles
+    -- to the AR control account rather than only summing invoice allocations.
+    SELECT k.company_id, k.customer_party_id, k.currency_code,
+      (coalesce(i.amount,0) - coalesce(r.amount,0) - coalesce(c.amount,0))::numeric(20,4) AS amount
+    FROM (
+      SELECT i.company_id, i.customer_party_id, i.currency_code
+      FROM public.sales_invoices i
+      JOIN public.journal_entries ij
+        ON ij.company_id=i.company_id AND ij.id=i.issued_journal_entry_id
+      LEFT JOIN public.journal_entries cj
+        ON cj.company_id=i.company_id AND cj.id=i.cancellation_journal_entry_id
+      WHERE i.company_id=p_company_id AND ij.journal_date <= p_end_date
+        AND ij.status IN ('posted','reversed')
+        AND (cj.id IS NULL OR cj.journal_date > p_end_date)
+      UNION
+      SELECT r.company_id, r.customer_party_id, r.currency_code
+      FROM public.sales_receipts r
+      JOIN public.journal_entries j
+        ON j.company_id=r.company_id AND j.id=r.posted_journal_entry_id
+      WHERE r.company_id=p_company_id AND r.status='posted'
+        AND j.journal_date <= p_end_date AND j.status IN ('posted','reversed')
+      UNION
+      SELECT cn.company_id, cn.customer_party_id, cn.currency_code
+      FROM public.sales_credit_notes cn
+      JOIN public.journal_entries j
+        ON j.company_id=cn.company_id AND j.id=cn.issued_journal_entry_id
+      WHERE cn.company_id=p_company_id AND cn.status='issued'
+        AND j.journal_date <= p_end_date AND j.status IN ('posted','reversed')
+    ) k
+    LEFT JOIN (
+      SELECT i.company_id, i.customer_party_id, i.currency_code,
+        sum(t.total_amount)::numeric(20,4) AS amount
+      FROM public.sales_invoices i
+      JOIN public.sales_invoice_totals t
+        ON t.company_id=i.company_id AND t.invoice_id=i.id
+      JOIN public.journal_entries ij
+        ON ij.company_id=i.company_id AND ij.id=i.issued_journal_entry_id
+      LEFT JOIN public.journal_entries cj
+        ON cj.company_id=i.company_id AND cj.id=i.cancellation_journal_entry_id
+      WHERE i.company_id=p_company_id AND ij.journal_date <= p_end_date
+        AND ij.status IN ('posted','reversed')
+        AND (cj.id IS NULL OR cj.journal_date > p_end_date)
+      GROUP BY i.company_id,i.customer_party_id,i.currency_code
+    ) i ON i.company_id=k.company_id AND i.customer_party_id=k.customer_party_id
+      AND i.currency_code=k.currency_code
+    LEFT JOIN (
+      SELECT r.company_id,r.customer_party_id,r.currency_code,
+        sum(r.amount)::numeric(20,4) AS amount
+      FROM public.sales_receipts r
+      JOIN public.journal_entries j
+        ON j.company_id=r.company_id AND j.id=r.posted_journal_entry_id
+      WHERE r.company_id=p_company_id AND r.status='posted'
+        AND j.journal_date <= p_end_date AND j.status IN ('posted','reversed')
+      GROUP BY r.company_id,r.customer_party_id,r.currency_code
+    ) r ON r.company_id=k.company_id AND r.customer_party_id=k.customer_party_id
+      AND r.currency_code=k.currency_code
+    LEFT JOIN (
+      SELECT cn.company_id,cn.customer_party_id,cn.currency_code,
+        sum(t.total_amount)::numeric(20,4) AS amount
+      FROM public.sales_credit_notes cn
+      JOIN public.sales_credit_note_totals t
+        ON t.company_id=cn.company_id AND t.credit_note_id=cn.id
+      JOIN public.journal_entries j
+        ON j.company_id=cn.company_id AND j.id=cn.issued_journal_entry_id
+      WHERE cn.company_id=p_company_id AND cn.status='issued'
+        AND j.journal_date <= p_end_date AND j.status IN ('posted','reversed')
+      GROUP BY cn.company_id,cn.customer_party_id,cn.currency_code
+    ) c ON c.company_id=k.company_id AND c.customer_party_id=k.customer_party_id
+      AND c.currency_code=k.currency_code
   ),
   report_keys AS (
     SELECT company_id, customer_party_id, currency_code FROM invoice_activity
