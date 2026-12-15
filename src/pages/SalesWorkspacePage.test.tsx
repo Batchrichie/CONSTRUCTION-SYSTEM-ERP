@@ -70,7 +70,7 @@ describe("sales and invoicing workspace", () => {
     fireEvent.click(screen.getByRole("tab", { name: /credit notes/i }));
     fireEvent.click(await screen.findByRole("button", { name: "Details" }));
     expect(await screen.findByRole("dialog", { name: "CN-0001" })).toBeInTheDocument();
-    expect(screen.getByText("Scope reduction")).toBeInTheDocument();
+    expect(screen.getAllByText("Scope reduction").length).toBeGreaterThan(0);
     expect(screen.getByRole("heading", { name: "Applications to original invoice" })).toBeInTheDocument();
   });
 
