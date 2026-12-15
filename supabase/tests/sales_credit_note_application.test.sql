@@ -39,7 +39,7 @@ INSERT INTO public.sales_credit_notes(company_id,invoice_id,customer_party_id,cr
 VALUES('92000000-0000-4000-8000-000000000087','96000000-0000-4000-8000-000000000087','93000000-0000-4000-8000-000000000087','2026-06-10','GHS','Returned construction materials','91000000-0000-4000-8000-000000000087')
 RETURNING id \gset
 INSERT INTO public.sales_credit_note_items(company_id,credit_note_id,line_number,description,unit,quantity,unit_rate)
-VALUES('92000000-0000-4000-8000-000000000087',:'id',1,'Returned materials','item',1,60);
+VALUES('92000000-0000-4000-8000-000000000087','98000000-0000-4000-8000-000000000087',1,'Returned materials','item',1,60);
 SELECT public.issue_sales_credit_note('92000000-0000-4000-8000-000000000087',:'id');
 
 SELECT extensions.ok(
