@@ -20,7 +20,8 @@ LANGUAGE plpgsql
 STABLE
 SECURITY INVOKER
 SET search_path = ''
-AS $$
+AS $
+#variable_conflict use_column
 BEGIN
   IF auth.uid() IS NULL THEN
     RAISE EXCEPTION 'Authentication is required' USING errcode = '28000';
