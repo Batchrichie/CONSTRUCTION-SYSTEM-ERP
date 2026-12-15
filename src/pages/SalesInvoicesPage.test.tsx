@@ -41,8 +41,8 @@ describe("sales invoice workspace", () => {
     renderPage();
     expect(await screen.findByText("INV-DRAFT")).toBeInTheDocument();
     expect(screen.getByText("Total invoices").parentElement).toHaveTextContent("2");
-    expect(screen.getByText("Drafts").parentElement).toHaveTextContent("1");
-    expect(screen.getByText("Issued").parentElement).toHaveTextContent("1");
+    expect(screen.getByText("Drafts", { selector: "span" }).parentElement).toHaveTextContent("1");
+    expect(screen.getByText("Issued", { selector: "span" }).parentElement).toHaveTextContent("1");
     fireEvent.click(screen.getByRole("button", { name: "Issued" }));
     expect(screen.getByText("INV-ISSUED")).toBeInTheDocument();
     expect(screen.queryByText("INV-DRAFT")).not.toBeInTheDocument();
