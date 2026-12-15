@@ -105,7 +105,7 @@ SELECT set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000152'
 SELECT extensions.throws_ok(
   $$ SELECT * FROM public.sales_receivables_ageing('92000000-0000-4000-8000-000000000151','2026-12-15') $$,
   '42501',
-  'You do not have permission to view customer receivables for this company',
+  'You do not have permission to view complete customer receivables ageing for this company',
   'viewer without invoice-read permission cannot view receivables ageing'
 );
 RESET ROLE;
