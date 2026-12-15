@@ -5,6 +5,7 @@ import { useAuth } from "../contexts/AuthContext";
 import SalesInvoicesPage from "./SalesInvoicesPage";
 import Modal from "../components/Modal";
 import CustomerStatementPanel from "./CustomerStatementPanel";
+import SalesReportsPanel from "./SalesReportsPanel";
 
 type Customer = { id: string; legal_name: string; trading_name: string | null };
 type InvoiceBalance = { invoice_id: string; invoice_number: string; customer_party_id: string; invoice_date: string; due_date: string | null; currency_code: string; status: string; invoice_total: number; allocated_amount: number; outstanding_amount: number; applied_credit_amount: number };
@@ -357,14 +358,15 @@ function CreditNotesPanel() {
 }
 
 export default function SalesWorkspacePage() {
-  const [tab, setTab] = useState<"invoices" | "receipts" | "credits" | "statements">("invoices");
+  const [tab, setTab] = useState<"invoices" | "receipts" | "credits" | "statements" | "reports">("invoices");
   return <div className="page-content sales-workspace-page parties-register-layout">
     <div className="toolbar sales-workspace-tabs" role="tablist" aria-label="Sales and invoicing sections">
       <button type="button" role="tab" aria-selected={tab === "invoices"} className={tab === "invoices" ? "primary-button" : "outline-button"} onClick={() => setTab("invoices")}><FileText size={15} /> Invoices</button>
       <button type="button" role="tab" aria-selected={tab === "receipts"} className={tab === "receipts" ? "primary-button" : "outline-button"} onClick={() => setTab("receipts")}><Wallet size={15} /> Receipts &amp; balances</button>
       <button type="button" role="tab" aria-selected={tab === "credits"} className={tab === "credits" ? "primary-button" : "outline-button"} onClick={() => setTab("credits")}><CreditCard size={15} /> Credit notes</button>
       <button type="button" role="tab" aria-selected={tab === "statements"} className={tab === "statements" ? "primary-button" : "outline-button"} onClick={() => setTab("statements")}><FileText size={15} /> Customer statements</button>
+      <button type="button" role="tab" aria-selected={tab === "reports"} className={tab === "reports" ? "primary-button" : "outline-button"} onClick={() => setTab("reports")}><FileText size={15} /> Sales reports</button>
     </div>
-    {tab === "invoices" ? <SalesInvoicesPage /> : tab === "receipts" ? <ReceiptsPanel /> : tab === "credits" ? <CreditNotesPanel /> : <CustomerStatementPanel />}
+    {tab === "invoices" ? <SalesInvoicesPage /> : tab === "receipts" ? <ReceiptsPanel /> : tab === "credits" ? <CreditNotesPanel /> : tab === "statements" ? <CustomerStatementPanel /> : <SalesReportsPanel />}
   </div>;
 }
