@@ -99,6 +99,34 @@ SELECT extensions.throws_ok(
   'Company and reporting date are required',
   'null reporting date is rejected'
 );
+
+SELECT extensions.is(
+  (SELECT billed_sales FROM public.sales_customer_activity_report('92000000-0000-4000-8000-000000000171','2026-01-01','2026-12-15') WHERE customer_party_id='93000000-0000-4000-8000-000000000171'),
+  300::numeric,
+  'sales report includes issued invoice totals in the selected period'
+);
+SELECT extensions.is(
+  (SELECT receipts_collected FROM public.sales_customer_activity_report('92000000-0000-4000-8000-000000000171','2026-01-01','2026-12-15') WHERE customer_party_id='93000000-0000-4000-8000-000000000171'),
+  75::numeric,
+  'sales report includes posted receipts in the selected period'
+);
+SELECT extensions.is(
+  (SELECT outstanding_receivables FROM public.sales_customer_activity_report('92000000-0000-4000-8000-000000000171','2026-01-01','2026-12-15') WHERE customer_party_id='93000000-0000-4000-8000-000000000171'),
+  225::numeric,
+  'sales report outstanding balance agrees with receivables ageing at period end'
+);
+SELECT extensions.is(
+  (SELECT currency_code FROM public.sales_customer_activity_report('92000000-0000-4000-8000-000000000171','2026-01-01','2026-12-15') WHERE customer_party_id='93000000-0000-4000-8000-000000000171'),
+  'GHS'::char(3),
+  'sales report preserves the customer transaction currency'
+);
+SELECT extensions.throws_ok(
+  $q$ SELECT * FROM public.sales_customer_activity_report('92000000-0000-4000-8000-000000000171','2026-12-16','2026-12-01') $q$,
+  '22023',
+  'Company and a valid reporting date range are required',
+  'reversed reporting date range is rejected'
+);
+
 RESET ROLE;
 
 SET LOCAL ROLE authenticated;
@@ -115,6 +143,14 @@ SELECT extensions.throws_ok(
   'You do not have permission to view complete customer sales reporting for this company',
   'viewer without complete sales read permissions cannot access the sales report'
 );
+
+SELECT extensions.throws_ok(
+  $q$ SELECT * FROM public.sales_customer_activity_report('92000000-0000-4000-8000-000000000171','2026-01-01','2026-12-15') $q$,
+  '42501',
+  'You do not have permission to view complete customer sales reporting for this company',
+  'viewer without complete sales read permissions cannot access the sales report'
+);
+
 RESET ROLE;
 
 SELECT set_config('request.jwt.claim.sub','',true);
