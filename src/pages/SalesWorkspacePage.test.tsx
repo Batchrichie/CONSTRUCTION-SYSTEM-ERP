@@ -27,7 +27,7 @@ function renderPage() {
   return render(<MemoryRouter><QueryClientProvider client={queryClient}><SalesWorkspacePage /></QueryClientProvider></MemoryRouter>);
 }
 describe("sales and invoicing workspace", () => {
-  beforeEach(() => { vi.clearAllMocks(); mocks.from.mockImplementation(() => builder()); });
+  beforeEach(() => { vi.clearAllMocks(); mocks.from.mockImplementation(() => builder()); mocks.rpc.mockResolvedValue({ data: [], error: null }); });
   it("keeps the existing invoice workspace as the default tab", async () => {
     renderPage();
     expect(screen.getByRole("tab", { name: /invoices/i })).toHaveAttribute("aria-selected", "true");
