@@ -635,3 +635,16 @@ h1,.panel-heading h2,.module-status-panel h2,.modal-heading-copy h2,.data-table 
   .parties-register-layout .sales-data-form .modal-actions { flex-direction: column-reverse; }
   .parties-register-layout .sales-data-form .modal-actions button { width: 100%; }
 }
+
+/* Statement filters and register tabs use the same commercial-register controls. */
+.parties-register-layout .customer-statement-panel > .form-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:13px 15px; min-width:0; }
+.parties-register-layout .customer-statement-panel > .form-grid label { display:flex; flex-direction:column; gap:6px; min-width:0; color:var(--text-muted); font-size:.78rem; font-weight:600; }
+.parties-register-layout .customer-statement-panel > .form-grid input,
+.parties-register-layout .customer-statement-panel > .form-grid select { width:100%; min-width:0; min-height:44px; box-sizing:border-box; padding:10px 11px; border:1px solid var(--input-border); border-radius:6px; background:var(--surface); color:var(--text); font:400 .9rem 'DM Sans',sans-serif; }
+.parties-register-layout .customer-statement-panel .table-scroll { margin-top:10px; }
+.parties-register-layout .filter-tabs { min-width:0; max-width:100%; flex-wrap:wrap; }
+@media(max-width:700px) {
+ .parties-register-layout .customer-statement-panel > .form-grid { grid-template-columns:minmax(0,1fr); }
+ .parties-register-layout .filter-tabs { flex-wrap:nowrap; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:thin; }
+ .parties-register-layout .filter-tabs button { flex:0 0 auto; white-space:nowrap; }
+}
