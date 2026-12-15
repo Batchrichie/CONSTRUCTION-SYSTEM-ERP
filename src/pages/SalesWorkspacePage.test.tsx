@@ -49,4 +49,19 @@ describe("sales and invoicing workspace", () => {
     expect(await screen.findByRole("heading", { name: "Customer credit notes" })).toBeInTheDocument();
     await waitFor(() => expect(mocks.from).toHaveBeenCalledWith("sales_credit_note_balances"));
   });
+  it("opens receipt entry as a popup dialog", async () => {
+    renderPage();
+    fireEvent.click(screen.getByRole("tab", { name: /receipts & balances/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /record receipt/i }));
+    expect(await screen.findByRole("dialog", { name: /record customer receipt/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /save receipt draft/i })).toBeInTheDocument();
+  });
+  it("opens credit-note entry as a popup dialog", async () => {
+    renderPage();
+    fireEvent.click(screen.getByRole("tab", { name: /credit notes/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /new credit note/i }));
+    expect(await screen.findByRole("dialog", { name: /create credit note/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /save credit note draft/i })).toBeInTheDocument();
+  });
+
 });
