@@ -13,6 +13,7 @@ type ActivityRow = {
   outstanding_receivables: number | string;
 };
 type AgeingRow = {
+  customer_party_id: string;
   invoice_id: string;
   invoice_number: string;
   project_id: string | null;
