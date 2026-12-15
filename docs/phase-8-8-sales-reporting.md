@@ -46,4 +46,4 @@ Give the accounting team a reliable, date-filtered view of customer billing and 
 
 ## Current status
 
-Planning baseline: main at merge commit 279efd5340da106941c17e3243ae65057e17f138 (Phase 8.7 complete). This document defines the work; each delivery slice will be implemented and tested in its own reviewed change.
+Planning baseline: main at merge commit 279efd5340da106941c17e3243ae65057e17f138 (Phase 8.7 complete). Step 1 is implemented on the current feature branch. The report RPC uses posted journal dates for invoices, receipts, credit notes and cancellations, and reuses the period-end receivables ageing function. The Sales Reports workspace provides date filters, currency-separated customer summaries and an open-invoice drill-down with linked project labels. Database and frontend tests have been added; final CI review and additional regression hardening remain pending.
