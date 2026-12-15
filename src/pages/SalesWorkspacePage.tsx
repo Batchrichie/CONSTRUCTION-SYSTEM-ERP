@@ -46,6 +46,7 @@ function ReceiptsPanel() {
   const [reference, setReference] = useState("");
   const [notes, setNotes] = useState("");
   const [allocating, setAllocating] = useState<ReceiptBalance | null>(null);
+  const [receiptDetails, setReceiptDetails] = useState<ReceiptBalance | null>(null);
   const [invoiceId, setInvoiceId] = useState("");
   const [allocationAmount, setAllocationAmount] = useState("");
   const [error, setError] = useState("");
@@ -69,6 +70,23 @@ function ReceiptsPanel() {
       const { data, error } = await client!.from("sales_receipt_balances").select("*").eq("company_id", company!.id).order("receipt_date", { ascending: false });
       if (error) throw error;
       return (data ?? []) as ReceiptBalance[];
+    },
+  });
+  const receiptAllocationsQ = useQuery({
+    queryKey: ["sales-receipt-allocation-history", company?.id, receiptDetails?.receipt_id],
+    enabled: Boolean(client && company && receiptDetails),
+    queryFn: async () => {
+      const { data, error } = await client!.from("sales_receipt_allocations").select("id,invoice_id,amount,allocated_at").eq("company_id", company!.id).eq("receipt_id", receiptDetails!.receipt_id).order("allocated_at", { ascending: false });
+      if (error) throw error; return data ?? [];
+    },
+  });
+  const allocationInvoiceIds = [...new Set((receiptAllocationsQ.data ?? []).map((item) => item.invoice_id))];
+  const allocationInvoicesQ = useQuery({
+    queryKey: ["sales-receipt-allocation-invoices", company?.id, allocationInvoiceIds],
+    enabled: Boolean(client && company && allocationInvoiceIds.length),
+    queryFn: async () => {
+      const { data, error } = await client!.from("sales_invoices").select("id,invoice_number,title").eq("company_id", company!.id).in("id", allocationInvoiceIds);
+      if (error) throw error; return data ?? [];
     },
   });
   const invoicesQ = useQuery({
@@ -171,7 +189,14 @@ function ReceiptsPanel() {
     </form></Modal>}
     {receivablesQ.isLoading ? <p>Loading customer balances…</p> : receivablesQ.error ? <div className="form-alert error" role="alert">{(receivablesQ.error as Error).message}</div> : <div className="table-wrap"><table className="data-table"><thead><tr><th>Customer</th><th>Currency</th><th>Invoice balance</th><th>Unapplied receipts</th><th>Unapplied credits</th><th className="numeric">Net receivable</th></tr></thead><tbody>{(receivablesQ.data ?? []).map((r, i) => <tr key={r.customer_party_id + r.currency_code + i}><td>{customerName(r.customer_party_id)}</td><td>{r.currency_code}</td><td>{amount(r.invoice_outstanding, r.currency_code)}</td><td>{amount(r.unapplied_receipts, r.currency_code)}</td><td>{amount(r.unapplied_credit_notes, r.currency_code)}</td><td className="numeric"><strong>{amount(r.net_receivable, r.currency_code)}</strong></td></tr>)}</tbody></table>{(receivablesQ.data ?? []).length === 0 && <p className="empty-state">No customer receivables recorded yet.</p>}</div>}
     <h3>Receipt register</h3>
-    {receiptsQ.isLoading ? <p>Loading receipts…</p> : receiptsQ.error ? <div className="form-alert error" role="alert">{(receiptsQ.error as Error).message}</div> : <div className="table-wrap"><table className="data-table"><thead><tr><th>Receipt</th><th>Customer</th><th>Date</th><th>Status</th><th>Allocated</th><th>Unallocated</th><th className="numeric">Amount</th><th>Actions</th></tr></thead><tbody>{receipts.map(r => <tr key={r.receipt_id}><td>{r.receipt_number}</td><td>{customerName(r.customer_party_id)}</td><td>{r.receipt_date}</td><td><span className={"status-pill status-" + r.status}>{r.status}</span></td><td>{amount(r.allocated_amount, r.currency_code)}</td><td>{amount(r.unallocated_amount, r.currency_code)}</td><td className="numeric">{amount(r.amount, r.currency_code)}</td><td>{r.status === "draft" && canPost ? <button className="text-button" disabled={busy} onClick={() => void postReceipt(r)}>Post</button> : null}{r.status === "posted" && r.unallocated_amount > 0 && canAllocate ? <button className="text-button" disabled={busy} onClick={() => { setError(""); setAllocating(r); }}>Allocate</button> : null}</td></tr>)}</tbody></table>{receipts.length === 0 && <p className="empty-state">No customer receipts recorded yet.</p>}</div>}
+    {receiptsQ.isLoading ? <p>Loading receipts…</p> : receiptsQ.error ? <div className="form-alert error" role="alert">{(receiptsQ.error as Error).message}</div> : <div className="table-wrap"><table className="data-table"><thead><tr><th>Receipt</th><th>Customer</th><th>Date</th><th>Status</th><th>Allocated</th><th>Unallocated</th><th className="numeric">Amount</th><th>Actions</th></tr></thead><tbody>{receipts.map(r => <tr key={r.receipt_id}><td>{r.receipt_number}</td><td>{customerName(r.customer_party_id)}</td><td>{r.receipt_date}</td><td><span className={"status-pill status-" + r.status}>{r.status}</span></td><td>{amount(r.allocated_amount, r.currency_code)}</td><td>{amount(r.unallocated_amount, r.currency_code)}</td><td className="numeric">{amount(r.amount, r.currency_code)}</td><td><button className="text-button" onClick={() => setReceiptDetails(r)}>Details</button>{r.status === "draft" && canPost ? <button className="text-button" disabled={busy} onClick={() => void postReceipt(r)}>Post</button> : null}{r.status === "posted" && r.unallocated_amount > 0 && canAllocate ? <button className="text-button" disabled={busy} onClick={() => { setError(""); setAllocating(r); }}>Allocate</button> : null}</td></tr>)}</tbody></table>{receipts.length === 0 && <p className="empty-state">No customer receipts recorded yet.</p>}</div>}
+    {receiptDetails && <Modal title={receiptDetails.receipt_number} description="Receipt posting and invoice allocation history. Allocation is a subledger application and does not create a second journal entry." eyebrow="RECEIPT HISTORY" size="large" onClose={() => setReceiptDetails(null)}>
+      <div className="detail-panel">
+        <div className="invoice-total"><span>Receipt amount</span><strong>{amount(receiptDetails.amount, receiptDetails.currency_code)}</strong><span>Allocated</span><strong>{amount(receiptDetails.allocated_amount, receiptDetails.currency_code)}</strong><span>Unallocated</span><strong>{amount(receiptDetails.unallocated_amount, receiptDetails.currency_code)}</strong><span>Status</span><strong>{receiptDetails.status}</strong></div>
+        <h3>Invoice allocations</h3>
+        {receiptAllocationsQ.isLoading ? <p>Loading allocation history…</p> : receiptAllocationsQ.error ? <div className="form-alert error" role="alert">{(receiptAllocationsQ.error as Error).message}</div> : (receiptAllocationsQ.data ?? []).length ? <div className="table-wrap"><table className="data-table"><thead><tr><th>Invoice</th><th>Allocated on</th><th className="numeric">Amount</th></tr></thead><tbody>{(receiptAllocationsQ.data ?? []).map((allocation) => { const invoice = (allocationInvoicesQ.data ?? []).find((item) => item.id === allocation.invoice_id); return <tr key={allocation.id}><td>{invoice?.invoice_number ?? "Invoice"}{invoice?.title ? <small>{invoice.title}</small> : null}</td><td>{new Date(allocation.allocated_at).toLocaleDateString("en-GB")}</td><td className="numeric">{amount(Number(allocation.amount), receiptDetails.currency_code)}</td></tr>; })}</tbody></table></div> : <p className="empty-state">No invoice allocations recorded for this receipt.</p>}
+      </div>
+    </Modal>}
     {notice && <div className="form-alert" role="status">{notice}</div>}{error && !showForm && !allocating && <div className="form-alert error" role="alert">{error}</div>}
   </section>;
 }
