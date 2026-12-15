@@ -47,6 +47,9 @@ jobs:
       - name: Run two-session customer receipt posting concurrency test
         run: bash scripts/test-sales-receipt-posting-concurrency.sh
 
+      - name: Run two-session customer credit-note issue concurrency test
+        run: bash scripts/test-sales-credit-note-issue-concurrency.sh
+
       - name: Run two-session customer receipt allocation concurrency test
         run: bash scripts/test-sales-receipt-allocation-concurrency.sh
 
