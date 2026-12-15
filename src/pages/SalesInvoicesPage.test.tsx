@@ -12,7 +12,8 @@ function builder(data: unknown[] = []) {
   const result = { data, error: null }; const b: Record<string, unknown> = {};
   for (const method of ["select", "eq", "order", "in"]) b[method] = vi.fn(() => b);
   b.insert = vi.fn(() => b);
-  b.single = vi.fn(() => Promise.resolve({ data: { id: "invoice-1" }, error: null }));\n  b.maybeSingle = vi.fn(() => Promise.resolve({ data: null, error: null }));
+  b.single = vi.fn(() => Promise.resolve({ data: { id: "invoice-1" }, error: null }));
+  b.maybeSingle = vi.fn(() => Promise.resolve({ data: null, error: null }));
   b.then = (resolve: (value: typeof result) => unknown, reject?: (reason: unknown) => unknown) => Promise.resolve(result).then(resolve, reject);
   return b;
 }
