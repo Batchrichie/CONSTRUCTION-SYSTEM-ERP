@@ -56,7 +56,7 @@ export default function CustomerStatementPanel() {
   }), [entries, currencies, fromDate, toDate]);
   const invalidRange = fromDate > toDate;
   return <section className="sales-workspace-section customer-statement-panel">
-    <div className="page-heading"><div><p className="eyebrow">CUSTOMER ACCOUNT</p><h2>Customer statements</h2><p className="page-subtitle">Review invoices, posted receipts and issued credit notes in date order. Allocations are shown as settlement detail, not counted twice as separate transactions.</p></div></div>
+    <div className="workspace-heading"><div><p className="eyebrow">CUSTOMER ACCOUNT</p><h2>Customer statements</h2><p className="page-subtitle">Review invoices, posted receipts and issued credit notes in date order. Allocations are shown as settlement detail, not counted twice as separate transactions.</p></div></div>
     <div className="form-grid">
       <label>Customer<select value={customerId} onChange={(event) => setCustomerId(event.target.value)}><option value="">Select customer</option>{(customersQ.data ?? []).map((customer) => <option key={customer.id} value={customer.id}>{customer.legal_name}</option>)}</select></label>
       <label>From date<input type="date" value={fromDate} onChange={(event) => setFromDate(event.target.value)} /></label>
@@ -69,7 +69,7 @@ export default function CustomerStatementPanel() {
       <div className="detail-heading"><div><p className="eyebrow">STATEMENT OF ACCOUNT</p><h3>{selectedCustomer?.legal_name ?? "Customer"}</h3><p>{fromDate} to {toDate}</p></div><button type="button" className="outline-button" onClick={() => window.print()}>Print statement</button></div>
       {byCurrency.map((group) => <div key={group.currency} className="statement-currency-group">
         <div className="invoice-total"><span>Opening balance</span><strong>{money(group.opening, group.currency)}</strong><span>Closing balance</span><strong>{money(group.closing, group.currency)}</strong></div>
-        <div className="table-wrap"><table className="data-table"><thead><tr><th>Date</th><th>Reference</th><th>Description</th><th className="numeric">Debit</th><th className="numeric">Credit</th><th className="numeric">Balance</th></tr></thead><tbody>
+        <div className="table-scroll"><table className="data-table"><thead><tr><th>Date</th><th>Reference</th><th>Description</th><th className="numeric">Debit</th><th className="numeric">Credit</th><th className="numeric">Balance</th></tr></thead><tbody>
           {group.rows.map((entry) => <tr key={entry.kind + entry.id}><td>{entry.date}</td><td>{entry.reference}</td><td>{entry.description}</td><td className="numeric">{entry.debit ? money(entry.debit, group.currency) : "—"}</td><td className="numeric">{entry.credit ? money(entry.credit, group.currency) : "—"}</td><td className="numeric">{money(entry.balance, group.currency)}</td></tr>)}
           {group.rows.length === 0 && <tr><td colSpan={6}>No transactions in this period.</td></tr>}
         </tbody></table></div>
