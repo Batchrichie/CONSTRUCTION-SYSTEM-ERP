@@ -128,9 +128,9 @@ SELECT extensions.is(
   'viewer can read supplier bills when granted read permission'
 );
 SELECT extensions.throws_ok(
- $ INSERT INTO public.supplier_bills(company_id,supplier_party_id,created_by)
-    VALUES ('92000000-0000-4000-8000-000000000901','93000000-0000-4000-8000-000000000901','91000000-0000-4000-8000-000000000902') $,
- '42501',NULL,'viewer cannot create supplier bills without manage permission'
+ $$ INSERT INTO public.supplier_bills(company_id,supplier_party_id,created_by)
+    VALUES ('92000000-0000-4000-8000-000000000901','93000000-0000-4000-8000-000000000901','91000000-0000-4000-8000-000000000902') $$,
+ '42501'NULL,'viewer cannot create supplier bills without manage permission'
 );
 RESET ROLE;
 
