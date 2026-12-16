@@ -1,6 +1,6 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT extensions.plan(21);
+SELECT extensions.plan(25);
 
 INSERT INTO auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
 VALUES
@@ -100,6 +100,39 @@ SELECT extensions.is(
  1,
  'valid bill line is retained'
 );
+
+SELECT extensions.ok(
+  EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid='public.supplier_bills'::regclass
+      AND tgname='supplier_bills_touch_updated_at'
+      AND NOT tgisinternal
+  ),
+  'supplier bill edits refresh updated_at'
+);
+
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000901',true);
+SELECT extensions.is(
+  (SELECT count(*)::integer FROM public.supplier_bills WHERE company_id='92000000-0000-4000-8000-000000000901'),
+  1,
+  'accountant can read bills in the company they belong to'
+);
+RESET ROLE;
+
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000902',true);
+SELECT extensions.is(
+  (SELECT count(*)::integer FROM public.supplier_bills WHERE company_id='92000000-0000-4000-8000-000000000901'),
+  1,
+  'viewer can read supplier bills when granted read permission'
+);
+SELECT extensions.throws_ok(
+ $ INSERT INTO public.supplier_bills(company_id,supplier_party_id,created_by)
+    VALUES ('92000000-0000-4000-8000-000000000901','93000000-0000-4000-8000-000000000901','91000000-0000-4000-8000-000000000902') $,
+ '42501',NULL,'viewer cannot create supplier bills without manage permission'
+);
+RESET ROLE;
 
 SELECT * FROM extensions.finish();
 ROLLBACK;
