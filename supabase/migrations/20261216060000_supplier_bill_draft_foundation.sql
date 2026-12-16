@@ -52,10 +52,10 @@ CREATE TABLE public.supplier_bill_items (
   line_number integer NOT NULL CHECK (line_number > 0),
   description text NOT NULL CHECK (length(btrim(description)) BETWEEN 1 AND 500),
   unit text NOT NULL DEFAULT 'item' CHECK (length(btrim(unit)) BETWEEN 1 AND 30),
-  quantity numeric(20,4) NOT NULL
-    CHECK (quantity > 0 AND quantity = round(quantity,4)),
-  unit_rate numeric(20,4) NOT NULL
-    CHECK (unit_rate >= 0 AND unit_rate = round(unit_rate,4)),
+  quantity numeric NOT NULL
+    CHECK (quantity > 0 AND quantity = round(quantity,4) AND quantity <= 9999999999999999.9999),
+  unit_rate numeric NOT NULL
+    CHECK (unit_rate >= 0 AND unit_rate = round(unit_rate,4) AND unit_rate <= 9999999999999999.9999),
   line_total numeric(20,4)
     GENERATED ALWAYS AS (round(quantity * unit_rate,4)) STORED,
   account_id uuid NOT NULL,
