@@ -37,7 +37,7 @@ CREATE TABLE public.supplier_bills (
 );
 
 CREATE UNIQUE INDEX supplier_bills_supplier_reference_idx
-  ON public.supplier_bills(company_id,supplier_party_id,lower(supplier_invoice_reference))
+  ON public.supplier_bills(company_id,supplier_party_id,lower(btrim(supplier_invoice_reference)))
   WHERE supplier_invoice_reference IS NOT NULL;
 
 CREATE INDEX supplier_bills_company_supplier_date_idx
@@ -106,6 +106,10 @@ CREATE INDEX supplier_bill_status_history_bill_idx
 CREATE TRIGGER supplier_bills_assign_reference
 BEFORE INSERT ON public.supplier_bills
 FOR EACH ROW EXECUTE FUNCTION private.assign_company_reference('bill_number','BILL');
+
+CREATE TRIGGER supplier_bills_touch_updated_at
+BEFORE UPDATE ON public.supplier_bills
+FOR EACH ROW EXECUTE FUNCTION private.touch_commercial_updated_at();
 
 CREATE OR REPLACE FUNCTION private.validate_supplier_bill_links()
 RETURNS trigger
