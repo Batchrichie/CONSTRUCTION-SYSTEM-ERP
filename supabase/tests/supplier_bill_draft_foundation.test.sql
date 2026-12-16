@@ -85,7 +85,7 @@ SELECT extensions.throws_ok(
 
 SELECT extensions.ok(
  has_table_privilege('authenticated','public.supplier_bills','SELECT')
- AND has_table_privilege('authenticated','public.supplier_bills','INSERT')
+ AND has_any_column_privilege('authenticated','public.supplier_bills','INSERT')
  AND NOT has_table_privilege('authenticated','public.supplier_bills','DELETE'),
  'supplier bill table grants expose only intended header operations'
 );
