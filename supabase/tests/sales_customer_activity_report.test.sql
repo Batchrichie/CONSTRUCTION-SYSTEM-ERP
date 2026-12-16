@@ -19,6 +19,24 @@ FROM (VALUES
 ) u(user_id,role_code)
 JOIN public.roles r ON r.code=u.role_code;
 
+-- Use a deliberately restricted role: it has invoice-read access only, not the
+-- receipt/credit-note permissions required for the complete customer report.
+INSERT INTO public.roles(code,name,description)
+VALUES('phase_8_8_limited_sales_viewer','Phase 8.8 Limited Sales Viewer','Test role with partial sales read access')
+ON CONFLICT (code) DO NOTHING;
+
+INSERT INTO public.role_permissions(role_id,permission_id)
+SELECT r.id,p.id
+FROM public.roles r
+JOIN public.permissions p ON p.code='sales_invoices.read'
+WHERE r.code='phase_8_8_limited_sales_viewer'
+ON CONFLICT DO NOTHING;
+
+UPDATE public.company_memberships
+SET role_id=(SELECT id FROM public.roles WHERE code='phase_8_8_limited_sales_viewer')
+WHERE company_id='92000000-0000-4000-8000-000000000171'
+  AND user_id='91000000-0000-4000-8000-000000000172';
+
 INSERT INTO public.business_parties(id,company_id,party_code,legal_name,is_customer,status,created_by)
 VALUES('93000000-0000-4000-8000-000000000171','92000000-0000-4000-8000-000000000171','AR873-C1','Reconciliation Test Customer',true,'active','91000000-0000-4000-8000-000000000171');
 
