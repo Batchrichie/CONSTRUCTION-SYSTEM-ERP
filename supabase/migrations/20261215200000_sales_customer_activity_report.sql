@@ -20,7 +20,7 @@ LANGUAGE plpgsql
 STABLE
 SECURITY INVOKER
 SET search_path = ''
-AS $
+AS $function$
 #variable_conflict use_column
 BEGIN
   IF auth.uid() IS NULL THEN
@@ -206,7 +206,7 @@ BEGIN
     AND o.currency_code=k.currency_code
   ORDER BY bp.legal_name, k.currency_code;
 END;
-$$;
+$function$;
 
 REVOKE ALL ON FUNCTION public.sales_customer_activity_report(uuid,date,date)
   FROM PUBLIC, anon;
