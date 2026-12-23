@@ -257,28 +257,7 @@ BEGIN
         USING errcode='23505';
     END IF;
     IF v_journal_number IS NULL THEN
-      INSERT INTO public.journal_line_cost_allocations(
-      company_id,journal_line_id,attribution_scope,project_id,cost_code_id,
-      cost_centre_id,allocation_side,amount,description,created_by
-    )
-    SELECT
-      p_company_id,jl.id,
-      CASE WHEN li.project_id IS NOT NULL THEN 'project' ELSE 'overhead' END,
-      li.project_id,li.cost_code_id,li.cost_centre_id,'debit',
-      li.line_total,
-      'Supplier bill '||v_bill.bill_number||' - '||li.description,
-      v_user_id
-    FROM public.supplier_bill_items li
-    JOIN public.chart_of_accounts a
-      ON a.company_id=li.company_id AND a.id=li.account_id
-    JOIN public.journal_lines jl
-      ON jl.company_id=li.company_id
-     AND jl.journal_entry_id=v_journal_id
-     AND jl.line_number=li.line_number
-    WHERE li.company_id=p_company_id AND li.bill_id=p_bill_id
-      AND a.account_type='expense' AND li.line_total>0;
-
-    v_journal_number := private.post_journal_entry(v_journal_id);
+      v_journal_number := private.post_journal_entry(v_journal_id);
     END IF;
   ELSE
     INSERT INTO public.journal_entries(
@@ -309,6 +288,30 @@ BEGIN
       p_company_id,v_journal_id,v_payables_account_id,v_line_count+1,
       'Trade Payables - '||v_bill.bill_number,0,v_subtotal
     );
+
+  END IF;
+
+  IF v_journal_number IS NULL THEN
+    INSERT INTO public.journal_line_cost_allocations(
+      company_id,journal_line_id,attribution_scope,project_id,cost_code_id,
+      cost_centre_id,allocation_side,amount,description,created_by
+    )
+    SELECT
+      p_company_id,jl.id,
+      CASE WHEN li.project_id IS NOT NULL THEN 'project' ELSE 'overhead' END,
+      li.project_id,li.cost_code_id,li.cost_centre_id,'debit',
+      li.line_total,
+      'Supplier bill '||v_bill.bill_number||' - '||li.description,
+      v_user_id
+    FROM public.supplier_bill_items li
+    JOIN public.chart_of_accounts a
+      ON a.company_id=li.company_id AND a.id=li.account_id
+    JOIN public.journal_lines jl
+      ON jl.company_id=li.company_id
+     AND jl.journal_entry_id=v_journal_id
+     AND jl.line_number=li.line_number
+    WHERE li.company_id=p_company_id AND li.bill_id=p_bill_id
+      AND a.account_type='expense' AND li.line_total>0;
 
     v_journal_number := private.post_journal_entry(v_journal_id);
   END IF;
