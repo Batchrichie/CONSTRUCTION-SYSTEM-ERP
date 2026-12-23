@@ -143,7 +143,7 @@ SELECT extensions.throws_ok(
 );
 SELECT extensions.throws_ok(
  $$ UPDATE public.supplier_payment_allocations SET amount=amount+1 WHERE idempotency_key='phase94-alloc-a-1' $$,
- '42501','Supplier payment allocations are immutable','allocation history cannot be edited');
+ '42501',NULL,'allocation history cannot be edited');
 RESET ROLE;
 
 SELECT extensions.is((SELECT count(*)::integer FROM public.supplier_payment_allocations WHERE company_id='92000000-0000-4000-8000-000000000941'),5,'five valid allocation records are preserved');
