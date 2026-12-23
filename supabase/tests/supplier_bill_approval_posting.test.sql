@@ -1,6 +1,6 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT extensions.plan(20);
+SELECT extensions.plan(21);
 
 INSERT INTO auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
 VALUES
@@ -27,6 +27,14 @@ VALUES ('94000000-0000-4000-8000-000000000921','92000000-0000-4000-8000-00000000
 INSERT INTO public.accounting_periods(id,company_id,fiscal_year_id,period_number,period_name,start_date,end_date,status)
 VALUES ('95000000-0000-4000-8000-000000000921','92000000-0000-4000-8000-000000000921','94000000-0000-4000-8000-000000000921',1,'January','2026-01-01','2026-01-31','open');
 
+INSERT INTO public.projects(id,company_id,project_code,name,created_by)
+VALUES (
+ '96000000-0000-4000-8000-000000000921',
+ '92000000-0000-4000-8000-000000000921',
+ 'P92-PROJ-1','Supplier Bill Cost Allocation Test',
+ '91000000-0000-4000-8000-000000000921'
+);
+
 CREATE TEMP TABLE _phase92_bills(kind text PRIMARY KEY,bill_id uuid NOT NULL);
 INSERT INTO public.supplier_bills(company_id,supplier_party_id,supplier_invoice_reference,bill_date,currency_code,tax_amount,created_by)
 VALUES
@@ -42,9 +50,10 @@ SELECT CASE supplier_invoice_reference
  ELSE 'discount' END,id
 FROM public.supplier_bills
 WHERE company_id='92000000-0000-4000-8000-000000000921';
+GRANT SELECT ON _phase92_bills TO authenticated;
 
-INSERT INTO public.supplier_bill_items(company_id,bill_id,line_number,description,unit,quantity,unit_rate,account_id)
-SELECT b.company_id,b.id,1,'Construction materials','bag',2,100,a.id
+INSERT INTO public.supplier_bill_items(company_id,bill_id,line_number,description,unit,quantity,unit_rate,account_id,project_id)
+SELECT b.company_id,b.id,1,'Construction materials','bag',2,100,a.id,'96000000-0000-4000-8000-000000000921'
 FROM public.supplier_bills b
 JOIN public.chart_of_accounts a ON a.company_id=b.company_id
 WHERE b.company_id='92000000-0000-4000-8000-000000000921'
@@ -171,6 +180,18 @@ SELECT extensions.is(
   JOIN public.supplier_bills b ON b.posted_journal_entry_id=l.journal_entry_id
   WHERE b.id=(SELECT bill_id FROM _phase92_bills WHERE kind='valid') AND l.debit>0),
  1,'classified bill line debits its selected expense account'
+);
+
+SELECT extensions.is(
+ (SELECT count(*)::integer
+  FROM public.journal_line_cost_allocations a
+  JOIN public.supplier_bills b ON b.company_id=a.company_id
+  WHERE b.id=(SELECT bill_id FROM _phase92_bills WHERE kind='valid')
+    AND a.attribution_scope='project'
+    AND a.project_id='96000000-0000-4000-8000-000000000921'
+    AND a.allocation_side='debit' AND a.amount=200),
+ 1,
+ 'supplier bill expense posting creates a full project cost allocation'
 );
 
 SELECT * FROM extensions.finish();
