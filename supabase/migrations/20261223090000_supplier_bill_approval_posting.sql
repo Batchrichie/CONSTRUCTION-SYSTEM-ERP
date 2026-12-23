@@ -256,9 +256,6 @@ BEGIN
       RAISE EXCEPTION 'Supplier bill posting idempotency key conflicts with a different journal payload'
         USING errcode='23505';
     END IF;
-    IF v_journal_number IS NULL THEN
-      v_journal_number := private.post_journal_entry(v_journal_id);
-    END IF;
   ELSE
     INSERT INTO public.journal_entries(
       company_id,fiscal_period_id,journal_date,description,reference,
