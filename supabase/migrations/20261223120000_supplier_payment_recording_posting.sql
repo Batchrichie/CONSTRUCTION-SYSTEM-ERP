@@ -9,8 +9,9 @@ CREATE TABLE public.supplier_payments (
   payment_date date NOT NULL DEFAULT current_date,
   currency_code char(3) NOT NULL DEFAULT 'GHS'
     CHECK (currency_code ~ '^[A-Z]{3}$'),
-  amount numeric(20,4) NOT NULL CHECK (
+  amount numeric NOT NULL CHECK (
     amount > 0 AND amount = round(amount,4)
+    AND amount <= 9999999999999999.9999
   ),
   payment_method text NOT NULL CHECK (
     payment_method IN ('cash','bank','mobile_money')
