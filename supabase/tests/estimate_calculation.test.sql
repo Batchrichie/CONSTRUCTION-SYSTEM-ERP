@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(13);
+SELECT plan(15);
 
 SELECT ok(
   EXISTS (
@@ -124,6 +124,27 @@ SELECT ok(
       AND conname = 'estimates_tax_amount_max_4dp'
   ),
   'estimate discount and tax inputs reject values with more than four decimal places'
+);
+
+
+SELECT ok(
+  EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'estimate_totals'
+      AND column_name = 'issue_date'
+  ),
+  'estimate_totals exposes issue_date for Estimates & BOQ ordering'
+);
+
+SELECT ok(
+  EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'estimate_totals'
+      AND column_name = 'valid_until'
+  ),
+  'estimate_totals exposes valid_until for estimate validity display'
 );
 
 SELECT * FROM finish();
