@@ -56,6 +56,9 @@ jobs:
       - name: Run two-session customer receipt allocation concurrency test
         run: bash scripts/test-sales-receipt-allocation-concurrency.sh
 
+      - name: Run two-session supplier payment allocation concurrency test
+        run: bash scripts/test-supplier-payment-allocation-concurrency.sh
+
       - name: Run two-session estimate transition concurrency test
         run: bash scripts/test-estimate-workflow-concurrency.sh
 
