@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-DB_URL="\${SUPABASE_DB_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}"
+DB_URL="${SUPABASE_DB_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}"
 COMPANY_ID="92000000-0000-4000-8000-000000000951"
 USER_ID="91000000-0000-4000-8000-000000000951"
 SUPPLIER_ID="93000000-0000-4000-8000-000000000951"
