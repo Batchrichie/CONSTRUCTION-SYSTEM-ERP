@@ -56,7 +56,7 @@ BEGIN
     JOIN public.journal_entries j
       ON j.company_id=b.company_id AND j.id=b.posted_journal_entry_id
     WHERE b.company_id=p_company_id AND b.status='posted'
-      AND j.status IN ('posted','reversed') AND j.journal_date<=p_as_of_date
+      AND j.status='posted' AND j.journal_date<=p_as_of_date
   ),
   allocations AS (
     SELECT a.company_id,a.bill_id,sum(a.amount)::numeric(20,4) AS amount
@@ -67,7 +67,7 @@ BEGIN
       ON pj.company_id=p.company_id AND pj.id=p.posted_journal_entry_id
     WHERE a.company_id=p_company_id
       AND a.allocated_at::date<=p_as_of_date
-      AND pj.journal_date<=p_as_of_date
+      AND pj.status='posted' AND pj.journal_date<=p_as_of_date
     GROUP BY a.company_id,a.bill_id
   ),
   aged AS (
@@ -115,7 +115,7 @@ BEGIN
       AND x.allocated_at::date<=p_as_of_date
   ) a ON true
   WHERE p.company_id=p_company_id AND p.status='posted'
-    AND pj.status IN ('posted','reversed') AND pj.journal_date<=p_as_of_date
+    AND pj.status='posted' AND pj.journal_date<=p_as_of_date
     AND p.amount-coalesce(a.allocated_amount,0)>0
   ORDER BY 4,9,7,3;
 END;
