@@ -79,14 +79,6 @@ export default function SupplierStatementsPage() {
 
   const ageRows = (ageingQ.data ?? []).filter((row) => (!supplierId || row.supplier_party_id === supplierId) && (currencyFilter === "all" || row.currency_code === currencyFilter));
   const ageCurrencies = [...new Set((ageingQ.data ?? []).map((r) => r.currency_code))];
-  const ageTotals = useMemo(() => ageRows.reduce((totals, row) => ({
-    outstanding: totals.outstanding + Number(row.outstanding_amount),
-    notDue: totals.notDue + Number(row.not_due_amount),
-    d1: totals.d1 + Number(row.days_1_30_amount),
-    d31: totals.d31 + Number(row.days_31_60_amount),
-    d61: totals.d61 + Number(row.days_61_90_amount),
-    d90: totals.d90 + Number(row.over_90_amount),
-  }), { outstanding: 0, notDue: 0, d1: 0, d31: 0, d61: 0, d90: 0 }), [ageRows]);
   const invalidRange = fromDate > toDate;
 
   if (!canReadBills || !canReadPayments) return <div className="page-content"><div className="form-alert error" role="alert">You need supplier bill and supplier payment read permissions to view complete supplier statements and payable ageing.</div></div>;
