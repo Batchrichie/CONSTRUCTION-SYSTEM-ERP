@@ -221,7 +221,7 @@ FROM public.roles r
 JOIN public.permissions p ON
   (p.code='procurement.read' AND r.code IN ('owner','admin','accountant','procurement_officer','project_manager','site_supervisor','viewer'))
   OR (p.code='procurement.manage' AND r.code IN ('owner','admin','accountant','procurement_officer','project_manager','site_supervisor'))
-  OR (p.code='procurement.approve' AND r.code IN ('owner','admin','project_manager'))
+  OR (p.code='procurement.approve' AND r.code IN ('owner','admin'))
 ON CONFLICT DO NOTHING;
 
 CREATE POLICY purchase_requisitions_read ON public.purchase_requisitions
