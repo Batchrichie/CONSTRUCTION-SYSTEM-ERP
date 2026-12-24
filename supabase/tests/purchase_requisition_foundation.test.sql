@@ -1,6 +1,6 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT extensions.plan(27);
+SELECT extensions.plan(28);
 
 CREATE TEMP TABLE _pr_fixture (
   company_id uuid NOT NULL,
@@ -75,6 +75,19 @@ SELECT extensions.throws_ok(
  '23514',NULL,'quantities reject more than four decimal places'
 );
 
+RESET ROLE;
+UPDATE public.cost_codes SET is_active=false WHERE id=(SELECT cost_code_id FROM _pr_fixture);
+SELECT set_config('request.jwt.claim.sub',(SELECT requester_id::text FROM _pr_fixture),true);
+SET LOCAL ROLE authenticated;
+SELECT extensions.throws_ok(
+ format('SELECT public.submit_purchase_requisition(%L::uuid,%L::uuid)',(SELECT company_id FROM _pr_fixture),(SELECT requisition_id FROM _pr_fixture)),
+ '23514','Requisition contains an inactive or invalid cost code',
+ 'submission revalidates cost codes after draft capture'
+);
+RESET ROLE;
+UPDATE public.cost_codes SET is_active=true WHERE id=(SELECT cost_code_id FROM _pr_fixture);
+SELECT set_config('request.jwt.claim.sub',(SELECT requester_id::text FROM _pr_fixture),true);
+SET LOCAL ROLE authenticated;
 SELECT public.submit_purchase_requisition((SELECT company_id FROM _pr_fixture),(SELECT requisition_id FROM _pr_fixture));
 SELECT extensions.is((SELECT status FROM public.purchase_requisitions WHERE id=(SELECT requisition_id FROM _pr_fixture)),'submitted','requester can submit a complete requisition');
 SELECT extensions.is((SELECT count(*)::integer FROM public.purchase_requisition_status_history WHERE requisition_id=(SELECT requisition_id FROM _pr_fixture)),2,'submission appends status history');
