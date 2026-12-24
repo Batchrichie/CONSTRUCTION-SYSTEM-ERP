@@ -84,7 +84,7 @@ SELECT extensions.is(public.submit_purchase_requisition((SELECT company_id FROM 
 SELECT extensions.throws_ok(
  format('SELECT public.decide_purchase_requisition(%L::uuid,%L::uuid,%L,%L)',(SELECT company_id FROM _pr_fixture),(SELECT requisition_id FROM _pr_fixture),'approved',NULL),
  '42501','You do not have permission to decide purchase requisitions',
- 'a procurement officer cannot approve without approval permission'
+ 'a site supervisor cannot approve without approval permission'
 );
 
 RESET ROLE;
