@@ -14,6 +14,7 @@ import ProjectCostSetupPage from './pages/ProjectCostSetupPage'
 import ProjectBudgetsPage from './pages/ProjectBudgetsPage'
 import ExpenseAllocationPage from './pages/ExpenseAllocationPage'
 import BudgetVsActualPage from './pages/BudgetVsActualPage'
+import SupplierStatementsPage from './pages/SupplierStatementsPage'
 
 export default function App() {
   const {
@@ -73,6 +74,7 @@ export default function App() {
         <Route path="customers-suppliers" element={<PartiesPage />} />
         <Route path="estimates-boq" element={<EstimatesPage />} />
         <Route path="sales-invoicing" element={<SalesWorkspacePage />} />
+        <Route path="supplier-statements" element={<SupplierStatementsPage />} />
         <Route path="accounting" element={<ModulePage />} />
         <Route path="procurement" element={<ModulePage />} />
         <Route path="site-operations" element={<ModulePage />} />
