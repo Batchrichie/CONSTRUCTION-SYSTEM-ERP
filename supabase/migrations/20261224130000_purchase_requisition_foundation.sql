@@ -302,6 +302,133 @@ GRANT UPDATE(line_number,description,unit,quantity,estimated_unit_cost,cost_code
   ON public.purchase_requisition_items TO authenticated;
 GRANT DELETE ON public.purchase_requisition_items TO authenticated;
 
+
+CREATE OR REPLACE FUNCTION private.save_purchase_requisition_draft(
+  p_company_id uuid,p_requisition_id uuid,p_project_id uuid,p_needed_by date,
+  p_priority text,p_purpose text,p_lines jsonb
+)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $
+DECLARE
+  v_user_id uuid := auth.uid();
+  v_request public.purchase_requisitions%ROWTYPE;
+  v_line jsonb;
+  v_description text;
+  v_unit text;
+  v_quantity numeric;
+  v_unit_cost numeric;
+  v_cost_code_id uuid;
+  v_notes text;
+  v_line_number integer := 0;
+  v_total numeric(20,4);
+  v_request_id uuid;
+BEGIN
+  IF v_user_id IS NULL THEN RAISE EXCEPTION 'Authentication is required' USING errcode='28000'; END IF;
+  IF NOT private.has_company_permission(p_company_id,'procurement.manage') THEN
+    RAISE EXCEPTION 'You do not have permission to manage purchase requisitions' USING errcode='42501';
+  END IF;
+  IF p_priority IS NULL OR p_priority NOT IN ('low','normal','high','urgent') THEN
+    RAISE EXCEPTION 'Select a valid requisition priority' USING errcode='22023';
+  END IF;
+  IF p_purpose IS NULL OR length(btrim(p_purpose)) NOT BETWEEN 3 AND 1000 THEN
+    RAISE EXCEPTION 'Provide a requisition purpose between 3 and 1000 characters' USING errcode='22023';
+  END IF;
+  IF p_lines IS NULL OR jsonb_typeof(p_lines) IS DISTINCT FROM 'array'
+     OR jsonb_array_length(p_lines) NOT BETWEEN 1 AND 100 THEN
+    RAISE EXCEPTION 'A requisition must contain between 1 and 100 lines' USING errcode='22023';
+  END IF;
+  IF p_needed_by IS NOT NULL AND p_needed_by < current_date THEN
+    RAISE EXCEPTION 'Required-by date cannot be in the past' USING errcode='22023';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.projects p
+    WHERE p.company_id=p_company_id AND p.id=p_project_id
+      AND p.status NOT IN ('cancelled','completed')
+  ) THEN RAISE EXCEPTION 'Select an active project in this company' USING errcode='23514'; END IF;
+
+  IF p_requisition_id IS NULL THEN
+    INSERT INTO public.purchase_requisitions(
+      company_id,project_id,requested_by,needed_by,priority,purpose,created_by
+    ) VALUES(p_company_id,p_project_id,v_user_id,p_needed_by,p_priority,btrim(p_purpose),v_user_id)
+    RETURNING id INTO v_request_id;
+  ELSE
+    SELECT * INTO v_request FROM public.purchase_requisitions
+    WHERE company_id=p_company_id AND id=p_requisition_id FOR UPDATE;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Purchase requisition not found' USING errcode='P0002'; END IF;
+    IF v_request.status<>'draft' THEN
+      RAISE EXCEPTION 'Only draft purchase requisitions can be edited' USING errcode='22023';
+    END IF;
+    UPDATE public.purchase_requisitions
+    SET project_id=p_project_id,needed_by=p_needed_by,priority=p_priority,purpose=btrim(p_purpose)
+    WHERE company_id=p_company_id AND id=p_requisition_id;
+    v_request_id := p_requisition_id;
+    DELETE FROM public.purchase_requisition_items
+    WHERE company_id=p_company_id AND requisition_id=v_request_id;
+  END IF;
+
+  FOR v_line IN SELECT value FROM jsonb_array_elements(p_lines)
+  LOOP
+    v_line_number := v_line_number + 1;
+    v_description := nullif(btrim(v_line->>'description'),'');
+    v_unit := coalesce(nullif(btrim(v_line->>'unit'),''),'item');
+    BEGIN
+      v_quantity := (v_line->>'quantity')::numeric;
+      v_unit_cost := coalesce(nullif(v_line->>'estimated_unit_cost','')::numeric,0);
+      v_cost_code_id := nullif(v_line->>'cost_code_id','')::uuid;
+    EXCEPTION WHEN invalid_text_representation OR numeric_value_out_of_range THEN
+      RAISE EXCEPTION 'Requisition line % contains an invalid quantity, cost or cost code',v_line_number
+        USING errcode='22023';
+    END;
+    v_notes := nullif(btrim(v_line->>'notes'),'');
+    IF v_description IS NULL OR length(v_description)>500 OR length(v_unit)>30
+       OR v_quantity IS NULL OR v_quantity<=0 OR v_quantity<>round(v_quantity,4)
+       OR v_quantity>9999999999999999.9999
+       OR v_unit_cost<0 OR v_unit_cost<>round(v_unit_cost,4)
+       OR v_unit_cost>9999999999999999.9999
+       OR (v_notes IS NOT NULL AND length(v_notes)>500) THEN
+      RAISE EXCEPTION 'Requisition line % has invalid details or more than four decimal places',v_line_number
+        USING errcode='22023';
+    END IF;
+    IF v_cost_code_id IS NOT NULL AND NOT EXISTS (
+      SELECT 1 FROM public.cost_codes c
+      WHERE c.company_id=p_company_id AND c.id=v_cost_code_id AND c.is_active
+    ) THEN
+      RAISE EXCEPTION 'Requisition line % has an inactive or invalid cost code',v_line_number
+        USING errcode='23514';
+    END IF;
+    INSERT INTO public.purchase_requisition_items(
+      company_id,requisition_id,line_number,description,unit,quantity,
+      estimated_unit_cost,cost_code_id,notes
+    ) VALUES(
+      p_company_id,v_request_id,v_line_number,v_description,v_unit,v_quantity,
+      v_unit_cost,v_cost_code_id,v_notes
+    );
+  END LOOP;
+
+  SELECT coalesce(sum(i.estimated_line_total),0)::numeric(20,4) INTO v_total
+  FROM public.purchase_requisition_items i
+  WHERE i.company_id=p_company_id AND i.requisition_id=v_request_id;
+  RETURN v_request_id;
+END;
+$;
+REVOKE ALL ON FUNCTION private.save_purchase_requisition_draft(uuid,uuid,uuid,date,text,text,jsonb) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION private.save_purchase_requisition_draft(uuid,uuid,uuid,date,text,text,jsonb) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.save_purchase_requisition_draft(
+  p_company_id uuid,p_requisition_id uuid,p_project_id uuid,p_needed_by date,
+  p_priority text,p_purpose text,p_lines jsonb
+)
+RETURNS uuid
+LANGUAGE sql SECURITY INVOKER SET search_path=''
+AS $ SELECT private.save_purchase_requisition_draft(
+  p_company_id,p_requisition_id,p_project_id,p_needed_by,p_priority,p_purpose,p_lines
+); $;
+REVOKE ALL ON FUNCTION public.save_purchase_requisition_draft(uuid,uuid,uuid,date,text,text,jsonb) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.save_purchase_requisition_draft(uuid,uuid,uuid,date,text,text,jsonb) TO authenticated;
+
 CREATE OR REPLACE FUNCTION private.submit_purchase_requisition(
   p_company_id uuid,p_requisition_id uuid
 )
