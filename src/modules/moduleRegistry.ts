@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
 import {
-  BarChart3, Building2, ClipboardList, FileText, HardHat, LayoutDashboard,
+  BarChart3, Building2, CalendarClock, ClipboardList, FileText, HardHat, LayoutDashboard,
   Package, Receipt, Settings, Tags, Users, Wallet,
 } from 'lucide-react'
 
@@ -20,6 +20,7 @@ export const modules: ModuleDefinition[] = [
   { path: '/projects', label: 'Projects', section: 'WORKSPACE', icon: Building2, description: 'Manage construction projects, contracts, milestones and variations.', plannedCapabilities: ['Project register and status tracking', 'Client contracts and contract variations', 'Milestones, progress and project documents'] },
   { path: '/estimates-boq', label: 'Estimates & BOQ', section: 'WORKSPACE', icon: ClipboardList, description: 'Prepare estimates, bills of quantities and project budgets.', plannedCapabilities: ['Estimate versions and approvals', 'BOQ items, quantities and rates', 'Budget baselines and cost comparisons'] },
   { path: '/sales-invoicing', label: 'Sales & Invoicing', section: 'FINANCE', icon: FileText, description: 'Manage quotations, customer invoices, receipts and credit notes.', plannedCapabilities: ['Customer quotations and invoices', 'Progress claims and retention', 'Receipts, credit notes and customer balances'] },
+  { path: '/supplier-statements', label: 'Supplier Statements & Ageing', section: 'FINANCE', icon: CalendarClock, description: 'Review supplier account statements and age outstanding payables by due date.', plannedCapabilities: ['Supplier bills and payment statements', 'Historical payable ageing by supplier and currency', 'Outstanding bill drill-down and print-ready statements'] },
   { path: '/accounting', label: 'Accounting', section: 'FINANCE', icon: Wallet, description: 'Maintain the accounting foundation and produce controlled financial reports.', plannedCapabilities: ['Chart of accounts and accounting periods', 'Double-entry journals and general ledger', 'Trial balance and financial statements'] },
   { path: '/expense-allocation', label: 'Expense Allocation', section: 'FINANCE', icon: Receipt, description: 'Record expenses, allocate project and overhead costs, and post balanced journals.', plannedCapabilities: ['Expense entry with project and overhead splits', 'Complete cost allocation before posting', 'Draft journal review and controlled posting'] },
   { path: '/procurement', label: 'Procurement', section: 'OPERATIONS', icon: Package, description: 'Control purchasing from requisition through supplier receipt and billing.', plannedCapabilities: ['Purchase requisitions and approvals', 'Supplier quotations and purchase orders', 'Goods received notes and supplier bills'] },
