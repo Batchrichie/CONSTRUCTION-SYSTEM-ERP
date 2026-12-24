@@ -1,6 +1,6 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT extensions.plan(22);
+SELECT extensions.plan(25);
 
 CREATE TEMP TABLE _pr_fixture (
   company_id uuid NOT NULL,
