@@ -37,7 +37,7 @@ export default function ProcurementPage() {
   const [showEditor, setShowEditor] = useState(false)
   const [showReject, setShowReject] = useState(false)
   const [rejectNote, setRejectNote] = useState('')
-  const [form, setForm] = useState({ project_id: '', needed_by: '', priority: 'normal' as FormLine extends never ? never : 'low' | 'normal' | 'high' | 'urgent', purpose: '', lines: [blankLine()] })
+  const [form, setForm] = useState({ project_id: '', needed_by: '', priority: 'normal' as 'low' | 'normal' | 'high' | 'urgent', purpose: '', lines: [blankLine()] })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const canManage = permissions.includes('procurement.manage')
