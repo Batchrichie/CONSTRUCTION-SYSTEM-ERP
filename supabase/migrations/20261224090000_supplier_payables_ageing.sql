@@ -93,7 +93,31 @@ BEGIN
     CASE WHEN a.days_past_due>90 THEN a.outstanding_amount ELSE 0 END::numeric(20,4)
   FROM aged a
   WHERE a.outstanding_amount>0
-  ORDER BY a.supplier_name,a.currency_code,a.ageing_date,a.bill_number;
+  UNION ALL
+  -- Unapplied posted payments are supplier credits. Keep them visible and
+  -- net them against total payables without assigning them to an ageing bucket.
+  SELECT p.company_id,NULL::uuid,p.payment_number,p.supplier_party_id,
+    bp.legal_name,p.external_reference,p.payment_date,NULL::date,p.currency_code,
+    0::numeric(20,4),0::numeric(20,4),
+    -(p.amount-coalesce(a.allocated_amount,0))::numeric(20,4),
+    0,'supplier_credit',
+    0::numeric(20,4),0::numeric(20,4),0::numeric(20,4),
+    0::numeric(20,4),0::numeric(20,4)
+  FROM public.supplier_payments p
+  JOIN public.business_parties bp
+    ON bp.company_id=p.company_id AND bp.id=p.supplier_party_id
+  JOIN public.journal_entries pj
+    ON pj.company_id=p.company_id AND pj.id=p.posted_journal_entry_id
+  LEFT JOIN LATERAL (
+    SELECT coalesce(sum(x.amount),0)::numeric(20,4) AS allocated_amount
+    FROM public.supplier_payment_allocations x
+    WHERE x.company_id=p.company_id AND x.payment_id=p.id
+      AND x.allocated_at::date<=p_as_of_date
+  ) a ON true
+  WHERE p.company_id=p_company_id AND p.status='posted'
+    AND pj.status IN ('posted','reversed') AND pj.journal_date<=p_as_of_date
+    AND p.amount-coalesce(a.allocated_amount,0)>0
+  ORDER BY 4,9,7,3;
 END;
 $$;
 
