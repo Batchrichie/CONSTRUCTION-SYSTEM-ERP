@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { FileText, CalendarClock, Printer } from "lucide-react";
+import { FileText, CalendarClock, Printer, Scale } from "lucide-react";
+import SupplierPayablesReconciliationPanel from "./SupplierPayablesReconciliationPanel";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../contexts/AuthContext";
 
@@ -17,7 +18,7 @@ export default function SupplierStatementsPage() {
   const { client, company, permissions, roleCode } = useAuth();
   const canReadBills = permissions.includes("supplier_bills.read") || ["owner", "admin", "accountant", "procurement_officer", "project_manager", "viewer"].includes(roleCode ?? "");
   const canReadPayments = permissions.includes("supplier_payments.read") || ["owner", "admin", "accountant", "procurement_officer", "project_manager", "viewer"].includes(roleCode ?? "");
-  const [tab, setTab] = useState<"statement" | "ageing">("statement");
+  const [tab, setTab] = useState<"statement" | "ageing" | "reconciliation">("statement");
   const [supplierId, setSupplierId] = useState("");
   const [fromDate, setFromDate] = useState(startOfMonth);
   const [toDate, setToDate] = useState(today);
@@ -93,6 +94,7 @@ export default function SupplierStatementsPage() {
     <div className="filter-tabs" role="tablist" aria-label="Supplier reports">
       <button type="button" role="tab" aria-selected={tab === "statement"} className={tab === "statement" ? "selected" : ""} onClick={() => setTab("statement")}><FileText size={14}/> Supplier statements</button>
       <button type="button" role="tab" aria-selected={tab === "ageing"} className={tab === "ageing" ? "selected" : ""} onClick={() => setTab("ageing")}><CalendarClock size={14}/> Payable ageing</button>
+      <button type="button" role="tab" aria-selected={tab === "reconciliation"} className={tab === "reconciliation" ? "selected" : ""} onClick={() => setTab("reconciliation")}><Scale size={14}/> GL reconciliation</button>
     </div>
     {suppliersQ.error && <div className="form-alert error" role="alert">{(suppliersQ.error as Error).message}</div>}
     {tab === "statement" ? <section className="data-panel supplier-report-panel">
@@ -116,7 +118,7 @@ export default function SupplierStatementsPage() {
         {!statementGroups.length && <p className="empty-state">No posted bills or payments were found for this supplier.</p>}
         <p className="page-subtitle">Payments are shown once on the date posted. Bill allocations are settlement details and are not counted again as separate statement transactions.</p>
       </div>}
-    </section> : <section className="data-panel supplier-report-panel">
+    </section> : tab === "ageing" ? <section className="data-panel supplier-report-panel">
       <div className="form-grid">
         <label>As at date<input type="date" value={asOfDate} onChange={(e) => setAsOfDate(e.target.value)}/></label>
         <label>Supplier filter<select value={supplierId} onChange={(e) => setSupplierId(e.target.value)}><option value="">All suppliers</option>{(suppliersQ.data ?? []).map((s) => <option key={s.id} value={s.id}>{s.legal_name}</option>)}</select></label>
@@ -152,6 +154,6 @@ export default function SupplierStatementsPage() {
         })}
         {!ageRows.length && <p className="empty-state">No outstanding supplier bills were found for the selected date and filters.</p>}
       </div>}
-    </section>}
+    </section> : <SupplierPayablesReconciliationPanel />}
   </div>;
 }
