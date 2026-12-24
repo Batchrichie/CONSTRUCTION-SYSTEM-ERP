@@ -111,6 +111,11 @@ BEGIN
   LEFT JOIN LATERAL (
     SELECT coalesce(sum(x.amount),0)::numeric(20,4) AS allocated_amount
     FROM public.supplier_payment_allocations x
+    JOIN public.supplier_bills sb
+      ON sb.company_id=x.company_id AND sb.id=x.bill_id AND sb.status='posted'
+    JOIN public.journal_entries bj
+      ON bj.company_id=sb.company_id AND bj.id=sb.posted_journal_entry_id
+      AND bj.status='posted' AND bj.journal_date<=p_as_of_date
     WHERE x.company_id=p.company_id AND x.payment_id=p.id
       AND x.allocated_at::date<=p_as_of_date
   ) a ON true
