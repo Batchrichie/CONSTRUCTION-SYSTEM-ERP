@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { RefreshCw, Scale } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../contexts/AuthContext";
 
