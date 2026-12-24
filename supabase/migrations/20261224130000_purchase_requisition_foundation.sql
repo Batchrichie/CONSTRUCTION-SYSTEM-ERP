@@ -219,8 +219,8 @@ INSERT INTO public.role_permissions(role_id,permission_id)
 SELECT r.id,p.id
 FROM public.roles r
 JOIN public.permissions p ON
-  (p.code='procurement.read' AND r.code IN ('owner','admin','accountant','procurement_officer','project_manager','viewer'))
-  OR (p.code='procurement.manage' AND r.code IN ('owner','admin','accountant','procurement_officer','project_manager'))
+  (p.code='procurement.read' AND r.code IN ('owner','admin','accountant','procurement_officer','project_manager','site_supervisor','viewer'))
+  OR (p.code='procurement.manage' AND r.code IN ('owner','admin','accountant','procurement_officer','project_manager','site_supervisor'))
   OR (p.code='procurement.approve' AND r.code IN ('owner','admin','project_manager'))
 ON CONFLICT DO NOTHING;
 
