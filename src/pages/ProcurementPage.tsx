@@ -97,9 +97,9 @@ export default function ProcurementPage() {
     },
   })
 
-  const projects = projectsQ.data ?? []
-  const costCodes = codesQ.data ?? []
-  const requests = requestsQ.data ?? []
+  const projects = useMemo(() => projectsQ.data ?? [], [projectsQ.data])
+  const costCodes = useMemo(() => codesQ.data ?? [], [codesQ.data])
+  const requests = useMemo(() => requestsQ.data ?? [], [requestsQ.data])
   const filtered = useMemo(() => requests.filter(item => {
     const project = projects.find(p => p.id === item.project_id)
     const q = search.trim().toLowerCase()
