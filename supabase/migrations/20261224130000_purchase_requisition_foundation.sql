@@ -25,7 +25,6 @@ CREATE TABLE public.purchase_requisitions (
   UNIQUE (company_id,requisition_number),
   FOREIGN KEY (company_id,project_id)
     REFERENCES public.projects(company_id,id) ON DELETE RESTRICT,
-  CHECK (needed_by IS NULL OR needed_by >= created_at::date),
   CHECK (
     (status IN ('submitted','approved','rejected') AND submitted_by IS NOT NULL AND submitted_at IS NOT NULL)
     OR status IN ('draft','cancelled')
@@ -101,6 +100,9 @@ SECURITY DEFINER
 SET search_path = ''
 AS $$
 BEGIN
+  IF NEW.needed_by IS NOT NULL AND NEW.needed_by < current_date THEN
+    RAISE EXCEPTION 'Required-by date cannot be in the past' USING errcode='23514';
+  END IF;
   IF NOT EXISTS (
     SELECT 1 FROM public.projects p
     WHERE p.company_id=NEW.company_id AND p.id=NEW.project_id
@@ -115,7 +117,7 @@ $$;
 REVOKE ALL ON FUNCTION private.validate_purchase_requisition_links() FROM PUBLIC,anon,authenticated;
 
 CREATE TRIGGER purchase_requisitions_validate_project
-BEFORE INSERT OR UPDATE OF company_id,project_id ON public.purchase_requisitions
+BEFORE INSERT OR UPDATE OF company_id,project_id,needed_by ON public.purchase_requisitions
 FOR EACH ROW EXECUTE FUNCTION private.validate_purchase_requisition_links();
 
 CREATE OR REPLACE FUNCTION private.guard_purchase_requisition_item_write()
