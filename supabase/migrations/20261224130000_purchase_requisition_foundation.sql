@@ -50,10 +50,10 @@ CREATE TABLE public.purchase_requisition_items (
   line_number integer NOT NULL CHECK (line_number > 0),
   description text NOT NULL CHECK (length(btrim(description)) BETWEEN 1 AND 500),
   unit text NOT NULL DEFAULT 'item' CHECK (length(btrim(unit)) BETWEEN 1 AND 30),
-  quantity numeric(20,4) NOT NULL
-    CHECK (quantity > 0 AND quantity = round(quantity,4)),
-  estimated_unit_cost numeric(20,4) NOT NULL DEFAULT 0
-    CHECK (estimated_unit_cost >= 0 AND estimated_unit_cost = round(estimated_unit_cost,4)),
+  quantity numeric NOT NULL
+    CHECK (quantity > 0 AND quantity = round(quantity,4) AND quantity <= 9999999999999999.9999),
+  estimated_unit_cost numeric NOT NULL DEFAULT 0
+    CHECK (estimated_unit_cost >= 0 AND estimated_unit_cost = round(estimated_unit_cost,4) AND estimated_unit_cost <= 9999999999999999.9999),
   estimated_line_total numeric(20,4)
     GENERATED ALWAYS AS (round(quantity * estimated_unit_cost,4)) STORED,
   cost_code_id uuid,
@@ -373,7 +373,7 @@ DECLARE
   v_total numeric(20,4);
 BEGIN
   IF v_user_id IS NULL THEN RAISE EXCEPTION 'Authentication is required' USING errcode='28000'; END IF;
-  IF p_decision NOT IN ('approved','rejected') THEN
+  IF p_decision IS NULL OR p_decision NOT IN ('approved','rejected') THEN
     RAISE EXCEPTION 'Decision must be approved or rejected' USING errcode='22023';
   END IF;
   IF p_decision='rejected' AND nullif(btrim(p_note),'') IS NULL THEN
