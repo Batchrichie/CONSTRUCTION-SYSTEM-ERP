@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../contexts/AuthContext";
 
 type Supplier = { id: string; legal_name: string; trading_name: string | null };
-type Bill = { bill_id: string; bill_number: string; supplier_party_id: string; supplier_invoice_reference: string | null; bill_date: string; due_date: string | null; currency_code: string; status: string; total_amount: number };
+type Bill = { bill_id: string | null; bill_number: string; supplier_party_id: string; supplier_invoice_reference: string | null; bill_date: string; due_date: string | null; currency_code: string; status: string; total_amount: number };
 type Payment = { payment_id: string; payment_number: string; supplier_party_id: string; payment_date: string; currency_code: string; amount: number; status: string; external_reference: string | null };
 type AgeRow = { bill_id: string; bill_number: string; supplier_party_id: string; supplier_name: string; supplier_invoice_reference: string | null; bill_date: string; due_date: string | null; currency_code: string; bill_total: number; allocated_payments: number; outstanding_amount: number; days_past_due: number; ageing_bucket: string; not_due_amount: number; days_1_30_amount: number; days_31_60_amount: number; days_61_90_amount: number; over_90_amount: number };
 type StatementEntry = { id: string; date: string; reference: string; description: string; kind: "bill" | "payment"; debit: number; credit: number; currency: string };
@@ -127,6 +127,7 @@ export default function SupplierStatementsPage() {
         {ageCurrencies.filter((c) => currencyFilter === "all" || c === currencyFilter).map((currency) => {
           const rows = ageRows.filter((r) => r.currency_code === currency);
           const total = (field: keyof AgeRow) => rows.reduce((sum, r) => sum + Number(r[field] ?? 0), 0);
+          const unappliedCredits = rows.filter((r) => r.ageing_bucket === "supplier_credit").reduce((sum, r) => sum + Math.abs(Number(r.outstanding_amount)), 0);
           return <div key={currency} className="statement-currency-group">
             <h3>{currency} payable summary</h3>
             <div className="stat-strip">
@@ -135,10 +136,14 @@ export default function SupplierStatementsPage() {
               <div><span>31–60 days</span><strong>{money(total("days_31_60_amount"), currency)}</strong></div>
               <div><span>61–90 days</span><strong>{money(total("days_61_90_amount"), currency)}</strong></div>
               <div><span>Over 90 days</span><strong>{money(total("over_90_amount"), currency)}</strong></div>
-              <div><span>Total outstanding</span><strong>{money(total("outstanding_amount"), currency)}</strong></div>
+              <div><span>Unapplied credits</span><strong>{money(unappliedCredits, currency)}</strong></div>
+              <div><span>Net payable</span><strong>{money(total("outstanding_amount"), currency)}</strong></div>
             </div>
             <div className="table-scroll"><table className="data-table"><thead><tr><th>Supplier</th><th>Bill</th><th>Bill date</th><th>Due date</th><th>Days overdue</th><th>Age band</th><th className="numeric">Bill total</th><th className="numeric">Paid</th><th className="numeric">Outstanding</th></tr></thead><tbody>
-              {rows.map((r) => <tr key={r.bill_id}><td>{r.supplier_name}</td><td>{r.bill_number}{r.supplier_invoice_reference ? <small>{r.supplier_invoice_reference}</small> : null}</td><td>{r.bill_date}</td><td>{r.due_date ?? "—"}</td><td>{r.days_past_due}</td><td><span className="status-pill">{r.ageing_bucket.replaceAll("_", " ")}</span></td><td className="numeric">{money(r.bill_total, currency)}</td><td className="numeric">{money(r.allocated_payments, currency)}</td><td className="numeric"><strong>{money(r.outstanding_amount, currency)}</strong></td></tr>)}
+              {rows.map((r) => {
+                const isCredit = r.ageing_bucket === "supplier_credit";
+                return <tr key={r.bill_id ?? r.bill_number}><td>{r.supplier_name}</td><td>{isCredit ? "Unapplied payment credit" : r.bill_number}{r.supplier_invoice_reference ? <small>{r.supplier_invoice_reference}</small> : null}{isCredit ? <small>{r.bill_number}</small> : null}</td><td>{r.bill_date}</td><td>{r.due_date ?? "—"}</td><td>{isCredit ? "—" : r.days_past_due}</td><td><span className="status-pill">{isCredit ? "supplier credit" : r.ageing_bucket.replaceAll("_", " ")}</span></td><td className="numeric">{isCredit ? "—" : money(r.bill_total, currency)}</td><td className="numeric">{isCredit ? "—" : money(r.allocated_payments, currency)}</td><td className="numeric"><strong>{money(r.outstanding_amount, currency)}</strong></td></tr>;
+              })}
               {!rows.length && <tr><td colSpan={9}>No outstanding bills in this currency.</td></tr>}
             </tbody></table></div>
           </div>;
