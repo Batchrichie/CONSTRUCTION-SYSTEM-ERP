@@ -261,7 +261,7 @@ export default function ProcurementPage() {
         <div><span>Draft requisitions</span><strong>{stats.draft}</strong></div>
         <div><span>Awaiting approval</span><strong>{stats.submitted}</strong></div>
         <div><span>Approved</span><strong>{stats.approved}</strong></div>
-        <div><span>Estimated commitments · GHS</span><strong>{money(stats.estimate)}</strong></div>
+        <div><span>Estimated requisition value · GHS</span><strong>{money(stats.estimate)}</strong></div>
       </div>
       <section className="data-panel">
         <div className="panel-heading"><div><h2>Requisition register</h2><p>Drafts, approvals and decisions for this company.</p></div><button className="text-button" onClick={() => void requestsQ.refetch()}>Refresh</button></div>
