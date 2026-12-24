@@ -229,7 +229,7 @@ export default function ProcurementPage() {
             <div className="panel-heading"><div><h2>Requested items or services</h2><p>Provide quantity and estimated unit cost for each line.</p></div>
               <button type="button" className="outline-button" onClick={() => setForm(current => ({ ...current, lines: [...current.lines, blankLine()] }))} disabled={form.lines.length >= 100}><Plus size={13}/> Add line</button>
             </div>
-            <div className="table-scroll"><table className="data-table" style={{ minWidth: 760 }}>
+            <div className="table-scroll"><table className="data-table requisition-lines" style={{ minWidth: 760 }}>
               <thead><tr><th>Description</th><th>Unit</th><th>Qty</th><th>Est. unit cost (GHS)</th><th>Cost code</th><th></th></tr></thead>
               <tbody>{form.lines.map((line,index) => <tr key={index}>
                 <td><input aria-label="Item description" required maxLength={500} value={line.description} onChange={e => updateLine(index,{description:e.target.value})}/></td>
