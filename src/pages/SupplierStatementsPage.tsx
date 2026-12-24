@@ -4,6 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../contexts/AuthContext";
 
 type Supplier = { id: string; legal_name: string; trading_name: string | null };
+type SupplierBillActivity = { bill_id: string; bill_number: string; supplier_invoice_reference: string | null; bill_date: string; currency_code: string; total_amount: number };
+type SupplierPaymentActivity = { id: string; payment_number: string; payment_date: string; currency_code: string; amount: number; external_reference: string | null };
 type AgeRow = { bill_id: string; bill_number: string; supplier_party_id: string; supplier_name: string; supplier_invoice_reference: string | null; bill_date: string; due_date: string | null; currency_code: string; bill_total: number; allocated_payments: number; outstanding_amount: number; days_past_due: number; ageing_bucket: string; not_due_amount: number; days_1_30_amount: number; days_31_60_amount: number; days_61_90_amount: number; over_90_amount: number };
 type StatementEntry = { id: string; date: string; reference: string; description: string; kind: "bill" | "payment"; debit: number; credit: number; currency: string };
 
@@ -42,9 +44,11 @@ export default function SupplierStatementsPage() {
       ]);
       if (bills.error) throw bills.error;
       if (payments.error) throw payments.error;
+      const billRows = (bills.data ?? []) as SupplierBillActivity[];
+      const paymentRows = (payments.data ?? []) as SupplierPaymentActivity[];
       const entries: StatementEntry[] = [
-        ...(bills.data ?? []).map((b: any) => ({ id: b.bill_id, date: b.bill_date, reference: b.bill_number, description: b.supplier_invoice_reference ? `Supplier invoice: ${b.supplier_invoice_reference}` : "Supplier bill", kind: "bill" as const, debit: Number(b.total_amount), credit: 0, currency: b.currency_code })),
-        ...(payments.data ?? []).map((p: any) => ({ id: p.id, date: p.payment_date, reference: p.payment_number, description: p.external_reference ? `Supplier payment · ${p.external_reference}` : "Supplier payment", kind: "payment" as const, debit: 0, credit: Number(p.amount), currency: p.currency_code })),
+        ...billRows.map((b) => ({ id: b.bill_id, date: b.bill_date, reference: b.bill_number, description: b.supplier_invoice_reference ? `Supplier invoice: ${b.supplier_invoice_reference}` : "Supplier bill", kind: "bill" as const, debit: Number(b.total_amount), credit: 0, currency: b.currency_code })),
+        ...paymentRows.map((p) => ({ id: p.id, date: p.payment_date, reference: p.payment_number, description: p.external_reference ? `Supplier payment · ${p.external_reference}` : "Supplier payment", kind: "payment" as const, debit: 0, credit: Number(p.amount), currency: p.currency_code })),
       ];
       return entries.sort((a, b) => a.date.localeCompare(b.date) || a.reference.localeCompare(b.reference));
     },
@@ -61,7 +65,7 @@ export default function SupplierStatementsPage() {
   });
 
   const selectedSupplier = (suppliersQ.data ?? []).find((s) => s.id === supplierId);
-  const entries = statementQ.data ?? [];
+  const entries = useMemo(() => statementQ.data ?? [], [statementQ.data]);
   const statementGroups = useMemo(() => {
     const currencies = [...new Set(entries.map((e) => e.currency))];
     return currencies.map((currency) => {
