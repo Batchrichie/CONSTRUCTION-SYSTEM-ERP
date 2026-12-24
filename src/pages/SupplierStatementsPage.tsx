@@ -4,8 +4,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../contexts/AuthContext";
 
 type Supplier = { id: string; legal_name: string; trading_name: string | null };
-type Bill = { bill_id: string | null; bill_number: string; supplier_party_id: string; supplier_invoice_reference: string | null; bill_date: string; due_date: string | null; currency_code: string; status: string; total_amount: number };
-type Payment = { payment_id: string; payment_number: string; supplier_party_id: string; payment_date: string; currency_code: string; amount: number; status: string; external_reference: string | null };
 type AgeRow = { bill_id: string; bill_number: string; supplier_party_id: string; supplier_name: string; supplier_invoice_reference: string | null; bill_date: string; due_date: string | null; currency_code: string; bill_total: number; allocated_payments: number; outstanding_amount: number; days_past_due: number; ageing_bucket: string; not_due_amount: number; days_1_30_amount: number; days_31_60_amount: number; days_61_90_amount: number; over_90_amount: number };
 type StatementEntry = { id: string; date: string; reference: string; description: string; kind: "bill" | "payment"; debit: number; credit: number; currency: string };
 
