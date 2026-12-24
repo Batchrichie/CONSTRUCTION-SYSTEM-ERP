@@ -464,6 +464,17 @@ BEGIN
   INTO v_count,v_total
   FROM public.purchase_requisition_items i
   WHERE i.company_id=p_company_id AND i.requisition_id=p_requisition_id;
+  IF EXISTS (
+    SELECT 1
+    FROM public.purchase_requisition_items i
+    LEFT JOIN public.cost_codes c
+      ON c.company_id=i.company_id AND c.id=i.cost_code_id
+    WHERE i.company_id=p_company_id AND i.requisition_id=p_requisition_id
+      AND i.cost_code_id IS NOT NULL
+      AND (c.id IS NULL OR NOT c.is_active)
+  ) THEN
+    RAISE EXCEPTION 'Requisition contains an inactive or invalid cost code' USING errcode='23514';
+  END IF;
   IF v_count=0 OR v_total<=0 THEN
     RAISE EXCEPTION 'Add at least one requisition line with a positive estimated total' USING errcode='23514';
   END IF;
