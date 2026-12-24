@@ -1,6 +1,6 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT extensions.plan(25);
+SELECT extensions.plan(27);
 
 CREATE TEMP TABLE _pr_fixture (
   company_id uuid NOT NULL,
@@ -79,6 +79,7 @@ SELECT public.submit_purchase_requisition((SELECT company_id FROM _pr_fixture),(
 SELECT extensions.is((SELECT status FROM public.purchase_requisitions WHERE id=(SELECT requisition_id FROM _pr_fixture)),'submitted','requester can submit a complete requisition');
 SELECT extensions.is((SELECT count(*)::integer FROM public.purchase_requisition_status_history WHERE requisition_id=(SELECT requisition_id FROM _pr_fixture)),2,'submission appends status history');
 SELECT extensions.is((SELECT submitted_by FROM public.purchase_requisitions WHERE id=(SELECT requisition_id FROM _pr_fixture)),(SELECT requester_id FROM _pr_fixture),'submission records the authenticated requester');
+SELECT extensions.is(public.submit_purchase_requisition((SELECT company_id FROM _pr_fixture),(SELECT requisition_id FROM _pr_fixture)),'PRQ-0001','repeated submission returns the existing requisition reference');
 
 SELECT extensions.throws_ok(
  format('SELECT public.decide_purchase_requisition(%L::uuid,%L::uuid,%L,%L)',(SELECT company_id FROM _pr_fixture),(SELECT requisition_id FROM _pr_fixture),'approved',NULL),
@@ -100,6 +101,7 @@ SELECT public.decide_purchase_requisition((SELECT company_id FROM _pr_fixture),(
 SELECT extensions.is((SELECT status FROM public.purchase_requisitions WHERE id=(SELECT requisition_id FROM _pr_fixture)),'approved','authorised owner can approve a submitted requisition');
 SELECT extensions.is((SELECT decided_by FROM public.purchase_requisitions WHERE id=(SELECT requisition_id FROM _pr_fixture)),(SELECT owner_id FROM _pr_fixture),'approval records the authenticated approver');
 SELECT extensions.is((SELECT count(*)::integer FROM public.purchase_requisition_status_history WHERE requisition_id=(SELECT requisition_id FROM _pr_fixture)),3,'approval appends immutable status history');
+SELECT extensions.is(public.decide_purchase_requisition((SELECT company_id FROM _pr_fixture),(SELECT requisition_id FROM _pr_fixture),'approved',NULL),'PRQ-0001','repeated approval returns the already approved requisition');
 SELECT extensions.is((SELECT count(*)::integer FROM public.purchase_requisitions WHERE company_id=(SELECT company_id FROM _pr_fixture)),1,'company member can read requisition');
 
 RESET ROLE;
