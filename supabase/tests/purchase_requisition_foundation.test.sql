@@ -27,7 +27,7 @@ SELECT company_id,'Procurement Regression Test Ltd','Procurement Test','GHS','GH
 INSERT INTO public.company_memberships(company_id,user_id,role_id,status,joined_at)
 SELECT f.company_id,u.user_id,r.id,'active',now()
 FROM _pr_fixture f
-CROSS JOIN LATERAL (VALUES(f.owner_id,'owner'),(f.requester_id,'procurement_officer')) u(user_id,role_code)
+CROSS JOIN LATERAL (VALUES(f.owner_id,'owner'),(f.requester_id,'site_supervisor')) u(user_id,role_code)
 JOIN public.roles r ON r.code=u.role_code;
 
 INSERT INTO public.projects(id,company_id,project_code,name,currency_code,created_by)
