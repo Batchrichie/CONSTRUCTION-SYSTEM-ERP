@@ -1,7 +1,7 @@
 # Construction System ERP — Delivery Roadmap
 
-Last updated: 2026-12-23  
-Baseline: `main` includes Phase 9.4 (PR #89; merge `fc2589efd0328501dcc1e77eb7f284144332fcf9`); supplier payment recording, posting and allocation are complete
+Last updated: 2026-12-24  
+Baseline: `main` includes Phase 9.6 (PR #91; merge `72bf62f167abe70720a69251eee9797e888c24ab`) and navigation workflow reorganisation (PR #93; merge `ba3deb8b139eb7a1b334e5d3d0cebcc16229a915`); supplier statements, payable ageing and AP-to-GL reconciliation are complete
 
 This is the working delivery plan. Work through one phase at a time, in order. A phase is complete only when its acceptance criteria are implemented, automated checks pass, the reviewed PR is merged, and any required manual release checks are explicitly recorded.
 
@@ -14,6 +14,71 @@ This is the working delivery plan. Work through one phase at a time, in order. A
 - Verify the exact PR head and all relevant GitHub Actions jobs before merging.
 - Keep this roadmap and the detailed [Phase 7 verification plan](phase-7/verification-plan.md) updated as work is completed.
 - For external/manual checks (email delivery, Auth dashboard settings, backups), record evidence and owner; do not mark complete based on assumptions.
+
+## Product-wide page and navigation standards — MANDATORY
+
+This section is the product's page-design and information-architecture baseline. Every new page, tab, form or workflow must follow it. Do not add a page as an isolated feature or invent a new visual pattern for each phase. When a requirement conflicts with an existing page, improve the shared standard and update the affected pages consistently rather than creating a one-off exception.
+
+### Canonical navigation order
+
+Keep the sidebar sections and page order below stable. The order is by business workflow, not alphabetically. Any new page must be assigned to the appropriate section and placed beside its workflow dependencies.
+
+1. **Workspace:** Overview; Projects.
+2. **Commercial:** Customers & Suppliers; Estimates & BOQ; Sales & Invoicing.
+3. **Finance:** Accounting; Expense Allocation; Supplier Statements & Ageing; Reports. Add finance pages beside the relevant accounting workflow (for example, supplier bills/payments and reconciliations remain in Finance).
+4. **Operations:** Cost Codes & Centres; Project Budgets; Budget vs Actual; Procurement; Site Operations.
+5. **Administration:** People; Settings.
+
+The route registry is the source of truth for navigation labels, section membership, icons and ordering. Keep breadcrumb section/page labels in sync with the active route. Do not duplicate a route or create a second menu entry for the same page. The Customers & Suppliers route is a Commercial page and must remain immediately before Estimates & BOQ.
+
+### Standard page anatomy
+
+Every standard workspace page should use the established Customers & Suppliers page as the reference implementation and follow this consistent hierarchy:
+
+1. **Page heading:** clear page title, concise purpose/description and primary action in the same predictable location.
+2. **Summary area:** only relevant KPIs/status totals; use consistent card sizing, typography, spacing and responsive wrapping.
+3. **Toolbar:** search, filters, date range, status controls and refresh/export actions in a consistent row that wraps cleanly on smaller screens.
+4. **Main content:** consistent table/list treatment with aligned headers, readable amounts/dates, empty/loading/error states, pagination where needed and clear row actions.
+5. **Record detail:** use a consistent detail view/drawer/modal pattern with source references, status, audit/history and related records.
+6. **Responsive behavior:** desktop, tablet and mobile layouts must remain usable; no clipped tables, overlapping controls or horizontal page overflow. Tables may have their own intentional horizontal scroll container.
+
+### Standard forms and dialogs
+
+- Use responsive popup/modal forms for create/edit workflows; do not introduce inline forms where the established pattern is a modal.
+- Match Customers & Suppliers form conventions: clear title and context, grouped fields, consistent labels/help text, required-field indicators, validation messages, footer actions and cancel/close behavior.
+- Keep forms readable at mobile widths; use a sensible one- or two-column field grid that collapses to one column on narrow screens.
+- Preserve entered values when validation fails. Disable duplicate submissions while saving and show success/error feedback.
+- Separate draft capture, approval, posting, allocation and cancellation actions. Never imply that saving a draft posts an accounting transaction.
+- Confirm destructive or irreversible actions and explain their effect before execution.
+
+### Workflow and accounting consistency
+
+- Connect pages in the order users perform the work. Examples: customer/supplier master → estimate/BOQ → invoice/bill → receipt/payment → allocation → statement/ageing → subledger-to-GL reconciliation → reporting; cost codes/centres → project budget → actual cost allocation → budget-vs-actual.
+- Show relevant source-document links and drill-downs rather than duplicating data-entry or posting logic on multiple pages.
+- Keep terminology, status labels, date/currency formatting, empty states and action wording consistent across modules.
+- Reuse shared components and existing service/RPC layers. A page must not implement a second version of an accounting posting or balance calculation.
+- Respect the existing company scoping, RLS, permissions, audit history, open-period, idempotency and balanced-journal controls on every surface.
+
+### Mandatory page acceptance checklist
+
+A page or substantial page revision is not complete until all applicable checks pass:
+
+- [ ] Correct section and position in canonical navigation; breadcrumb and active state work.
+- [ ] Page heading, primary action, summary, toolbar and content follow the standard anatomy.
+- [ ] Tables, filters, empty/loading/error states and responsive behavior are consistent.
+- [ ] Create/edit forms use the standard responsive popup pattern and consistent validation.
+- [ ] Detail view exposes status, history and related source records where relevant.
+- [ ] Permissions and company isolation are enforced in UI and server/database layers.
+- [ ] Accounting actions clearly distinguish draft, approval, posting, allocation and reversal.
+- [ ] Automated tests cover route/navigation behavior, primary user flows and key validation/permission cases.
+- [ ] Existing pages affected by shared changes are regression-tested.
+- [ ] Roadmap and relevant documentation are updated in the same delivery PR.
+
+### Page-delivery rule for all future phases
+
+Before implementing a phase, list every page/tab/form that will be added or materially changed and map it to the canonical navigation and page anatomy above. Include UI/page work in the phase scope and acceptance criteria—not as an untracked follow-up. Review the resulting pages together as one coherent module before merging. Do not start the next feature phase while a newly added page is visibly inconsistent with the shared standard.
+
+---
 
 ## Part A — Phase 7: integration verification and hardening
 
@@ -108,7 +173,7 @@ Follow these implementation slices in order. Each slice requires scoped acceptan
 3. **9.3 Supplier payment recording and posting — COMPLETE (PR #88; merge `ad850bbb10c07cb5207b3052dbf0d9ba20f57574`).** Company-scoped Cash/Bank/MoMo payment drafts with generated SPY references, active-supplier/base-currency/account-subtype validation, strict four-decimal precision, draft-only editing, RLS and role permissions. Accountant-only atomic posting debits Trade Payables (2110) and credits the selected cash/bank/mobile-money asset account. Includes open-period validation, row locking, idempotency hash, posted-journal linkage, immutable status history and an audit event. Payment-to-bill allocation remains separate for Phase 9.4. The 28-assertion pgTAP suite, frontend CI, isolated migration tests and all existing two-session concurrency/idempotency workflows passed on the PR head. No live Supabase migration has been applied.
 4. **9.4 Payment allocation — COMPLETE (PR #89; merge `fc2589efd0328501dcc1e77eb7f284144332fcf9`).** Immutable company-scoped allocations connect posted supplier payments to posted supplier bills. Supports partial/full settlement, multiple payments per bill, one payment across multiple bills, unapplied supplier credits, same-supplier/currency validation, four-decimal amounts, idempotent retries, row-lock protection against over-allocation, audit history and read-only payment/bill balance views. Allocation is subledger-only and creates no second GL journal. pgTAP and a two-session bill over-allocation race test passed, along with frontend CI and all existing database concurrency workflows on the exact final PR head. No live Supabase migration has been applied.
 5. **9.5 Supplier statements and payable ageing — COMPLETE (PR #90; merge `7f9f02ec54f6e90f4f524facbaf440e0695660ad`).** Added read-only historical payable ageing with five ageing bands, supplier statements with opening/closing and running balances, bill/payment activity, unapplied supplier credits and supplier/currency filters. Frontend CI, isolated Supabase migration/pgTAP and concurrency workflows passed. No live Supabase migration was applied.
-6. **9.6 Accounts Payable-to-General Ledger reconciliation — IN PROGRESS.** Add a read-only historical comparison of posted supplier bills less posted supplier payments against the credit-normal Trade Payables control account (2110). Include permission checks, historical cut-off behavior, variance/reconciled status, regression tests and a reconciliation panel in the Supplier Statements & Ageing workspace. Payment allocations remain settlement detail and must not be counted as a second payment or journal.
+6. **9.6 Accounts Payable-to-General Ledger reconciliation — COMPLETE (PR #91; merge `72bf62f167abe70720a69251eee9797e888c24ab`).** Added read-only historical AP subledger-to-GL comparison against Trade Payables (2110), permission checks, variance/reconciled status and Supplier Statements & Ageing workspace integration. Frontend CI, database regression and concurrency checks passed. The migration was subsequently reviewed and deployed to the live Supabase project with explicit user approval; post-deployment checks confirmed the AP and AR reconciliation RPCs and required supplier tables/RLS.
 
 ### Phase 10 — Procurement and approvals
 - Purchase requisitions, RFQs, quotation comparison and purchase orders.
