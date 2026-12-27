@@ -1,6 +1,6 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT extensions.plan(22);
+SELECT extensions.plan(23);
 
 CREATE TEMP TABLE _seq_fixture (
   company_id uuid NOT NULL,
@@ -130,6 +130,18 @@ SELECT extensions.is((SELECT status FROM public.purchase_requisitions WHERE id=(
 SELECT extensions.is((SELECT count(*)::integer FROM public.purchase_requisition_approval_step_history WHERE requisition_id=(SELECT req1_id FROM _seq_fixture)),
   2,'each sequential approval is retained in immutable event history');
 RESET ROLE;
+SELECT extensions.throws_ok(
+  format('UPDATE public.purchase_requisition_approval_steps SET decision=%L WHERE id=%L::uuid',
+    'pending',(SELECT step1_id FROM _seq_fixture)),
+  '42501','A recorded approval decision cannot be changed',
+  'a completed approval step cannot be reopened or rewritten'
+);
+SELECT extensions.throws_ok(
+  format('UPDATE public.purchase_requisition_approval_step_history SET decision_note=%L WHERE requisition_id=%L::uuid',
+    'tampered',(SELECT req1_id FROM _seq_fixture)),
+  '42501','Approval decision history is append-only',
+  'approval decision event history cannot be edited'
+);
 
 -- Request 2: rejection at level one stops the chain and skips later levels.
 SELECT set_config('request.jwt.claim.sub',(SELECT requester_id::text FROM _seq_fixture),true);
