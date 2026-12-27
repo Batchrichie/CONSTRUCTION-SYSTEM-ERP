@@ -1,6 +1,6 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT extensions.plan(20);
+SELECT extensions.plan(22);
 
 CREATE TEMP TABLE _seq_fixture (
   company_id uuid NOT NULL,
@@ -54,6 +54,8 @@ SELECT extensions.ok((SELECT relrowsecurity FROM pg_class WHERE oid='public.purc
 SELECT extensions.ok(to_regprocedure('private.decide_purchase_requisition_step(uuid,uuid,uuid,text,text)') IS NOT NULL,'private sequential decision RPC exists');
 SELECT extensions.ok(to_regprocedure('public.decide_purchase_requisition_step(uuid,uuid,uuid,text,text)') IS NOT NULL,'public sequential decision RPC exists');
 SELECT extensions.ok(NOT has_function_privilege('anon','public.decide_purchase_requisition_step(uuid,uuid,uuid,text,text)','EXECUTE'),'anonymous users cannot execute sequential decision RPC');
+SELECT extensions.ok(NOT has_table_privilege('authenticated','public.purchase_requisition_approval_step_history','INSERT'),'authenticated users cannot insert approval history directly');
+SELECT extensions.ok(NOT has_table_privilege('authenticated','public.purchase_requisition_approval_step_history','UPDATE'),'authenticated users cannot update approval history directly');
 
 SELECT set_config('request.jwt.claim.sub',(SELECT owner_id::text FROM _seq_fixture),true);
 SET LOCAL ROLE authenticated;
