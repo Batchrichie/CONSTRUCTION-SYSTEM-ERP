@@ -1,5 +1,5 @@
-import { useMemo, useState, type FormEvent } from 'react'
-import { CalendarClock, Check, Plus, ShieldCheck, UserRound, Users, XCircle } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
+import { CalendarClock, Plus, ShieldCheck, UserRound, Users, XCircle } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../contexts/AuthContext'
 import Modal from '../components/Modal'
@@ -97,7 +97,7 @@ export default function SettingsPage() {
   const activeRules = rules.filter(r => r.is_active).length
   const activeDelegations = delegations.filter(d => d.is_active && !d.revoked_at && new Date(d.ends_at) > new Date()).length
   const roleName = (id: string) => roles.find(r => r.id === id)?.name ?? 'Unknown role'
-  const memberOptions = useMemo(() => members.map(m => ({ ...m, label: profileName(m.user_id) })), [members, profiles])
+  const memberOptions = members.map(m => ({ ...m, label: profileName(m.user_id) }))
 
   async function refresh() {
     await Promise.all([
