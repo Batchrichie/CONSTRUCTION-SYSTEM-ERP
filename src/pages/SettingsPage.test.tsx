@@ -30,6 +30,7 @@ describe('approval policy Settings workspace', () => {
     vi.clearAllMocks()
     mocks.from.mockImplementation((table: string) => {
       if (table === 'roles') return builder([{ id: 'owner-role', code: 'owner', name: 'Owner' }])
+      if (table === 'role_permissions') return builder([{ role_id: 'owner-role', permissions: { code: 'procurement.approve' } }])
       if (table === 'company_memberships') return builder([{ user_id: 'owner-1', role_id: 'owner-role', status: 'active' }])
       return builder([])
     })
