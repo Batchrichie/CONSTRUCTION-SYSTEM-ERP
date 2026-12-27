@@ -38,11 +38,11 @@ RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $$
 BEGIN
   RAISE EXCEPTION 'Approval decision history is append-only' USING errcode='42501';
 END;
-$;
+$$;
 REVOKE ALL ON FUNCTION private.prevent_purchase_approval_history_mutation() FROM PUBLIC,anon,authenticated;
 CREATE TRIGGER purchase_requisition_approval_history_immutable
 BEFORE UPDATE OR DELETE ON public.purchase_requisition_approval_step_history
@@ -85,7 +85,7 @@ RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $$
 DECLARE v_user_id uuid := auth.uid(); v_rule public.purchase_approval_rules%ROWTYPE;
 BEGIN
   IF v_user_id IS NULL THEN RAISE EXCEPTION 'Authentication is required' USING errcode='28000'; END IF;
@@ -104,7 +104,7 @@ BEGIN
       jsonb_build_object('is_active',true),jsonb_build_object('is_active',false));
   END IF;
 END;
-$;
+$$;
 REVOKE ALL ON FUNCTION private.deactivate_purchase_approval_rule(uuid,uuid) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION private.deactivate_purchase_approval_rule(uuid,uuid) TO authenticated;
 
