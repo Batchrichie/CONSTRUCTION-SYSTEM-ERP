@@ -16,6 +16,7 @@ import ExpenseAllocationPage from './pages/ExpenseAllocationPage'
 import BudgetVsActualPage from './pages/BudgetVsActualPage'
 import SupplierStatementsPage from './pages/SupplierStatementsPage'
 import ProcurementPage from './pages/ProcurementPage'
+import SettingsPage from './pages/SettingsPage'
 
 export default function App() {
   const {
@@ -81,7 +82,7 @@ export default function App() {
         <Route path="site-operations" element={<ModulePage />} />
         <Route path="people" element={<ModulePage />} />
         <Route path="reports" element={<ModulePage />} />
-        <Route path="settings" element={<ModulePage />} />
+        <Route path="settings" element={<SettingsPage />} />
         <Route path="not-found" element={<NotFoundPage />} />
         <Route path="*" element={<Navigate to="/not-found" replace />} />
       </Route>
