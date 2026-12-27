@@ -684,3 +684,11 @@ h1,.panel-heading h2,.module-status-panel h2,.modal-heading-copy h2,.data-table 
  .modal-panel .sales-data-form .modal-actions { flex-direction:column-reverse; }
  .modal-panel .sales-data-form .modal-actions button { width:100%; }
 }
+
+
+/* Phase 10.1 purchase requisition entry */
+.requisition-lines input,.requisition-lines select{width:100%;min-width:82px;border:1px solid #dfe5eb;border-radius:5px;padding:7px 8px;font:400 10px 'DM Sans',sans-serif;color:#263449;background:#fff}
+.requisition-lines td:first-child input{min-width:180px}
+.requisition-lines td:nth-child(2) input{min-width:70px}
+.requisition-lines td:nth-child(3) input,.requisition-lines td:nth-child(4) input{min-width:105px}
+.requisition-lines select{min-width:135px}

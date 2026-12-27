@@ -175,10 +175,15 @@ Follow these implementation slices in order. Each slice requires scoped acceptan
 5. **9.5 Supplier statements and payable ageing — COMPLETE (PR #90; merge `7f9f02ec54f6e90f4f524facbaf440e0695660ad`).** Added read-only historical payable ageing with five ageing bands, supplier statements with opening/closing and running balances, bill/payment activity, unapplied supplier credits and supplier/currency filters. Frontend CI, isolated Supabase migration/pgTAP and concurrency workflows passed. No live Supabase migration was applied.
 6. **9.6 Accounts Payable-to-General Ledger reconciliation — COMPLETE (PR #91; merge `72bf62f167abe70720a69251eee9797e888c24ab`).** Added read-only historical AP subledger-to-GL comparison against Trade Payables (2110), permission checks, variance/reconciled status and Supplier Statements & Ageing workspace integration. Frontend CI, database regression and concurrency checks passed. The migration was subsequently reviewed and deployed to the live Supabase project with explicit user approval; post-deployment checks confirmed the AP and AR reconciliation RPCs and required supplier tables/RLS.
 
-### Phase 10 — Procurement and approvals
-- Purchase requisitions, RFQs, quotation comparison and purchase orders.
-- Approval limits, delegated authority and audit trail.
-- Goods/service receipt and links to projects, budgets and supplier bills.
+### Phase 10 — Procurement and approvals — IN PROGRESS
+
+1. **10.1 Purchase requisitions — IN PROGRESS.** Deliver the Procurement workspace in Operations using the Customers & Suppliers page anatomy and responsive popup form standard. Scope includes a company-scoped requisition register and detail/history view; project-linked request header; item/service lines with quantity, unit, estimated cost and optional active cost code; atomic draft save/edit; generated PRQ references; draft → submitted → approved/rejected lifecycle; requester/approver separation for approval; required rejection reasons; permission checks, RLS, audit log and immutable status history. Saving/submitting/approving a requisition is not a purchase order and must not create a supplier bill, inventory movement, payable or GL journal. Page impact: replace the Procurement placeholder route with the Purchase Requisitions workspace; add responsive create/edit and rejection popup forms; keep Procurement in its existing Operations position. Acceptance requires pgTAP regression coverage for company isolation, roles, precision, draft-only line writes, submission validation, approval/rejection and history; frontend tests for register, details and modal flows; full CI and Vercel preview on the exact PR head. No live migration without explicit approval.
+2. **10.2 Approval limits and delegated authority — PLANNED.** Effective-dated approval thresholds, sequential/multi-level approvals, delegation windows, conflict-of-interest controls and approval audit.
+3. **10.3 Supplier RFQs and quotation comparison — PLANNED.** Invite suppliers, capture comparable line pricing/lead times/terms, evaluate and record the selected quotation with supporting history.
+4. **10.4 Purchase orders — PLANNED.** Convert an approved requisition/selected quotation into a controlled supplier purchase order with revisions, commitments and supplier communication.
+5. **10.5 Goods/service receipt — PLANNED.** Record partial/full receipt, inspection/acceptance and project/cost-code attribution; link accepted quantities to supplier bill matching without duplicating AP or GL posting.
+
+**Phase 10 accounting boundary:** an approved requisition is an internal authorisation only. It is not a supplier commitment, stock receipt, expense recognition, payable or journal entry. Budget commitment tracking will be introduced with the later purchase-order workflow.
 
 ### Phase 11 — Inventory and warehouse management
 - Items, units of measure, warehouses and stock locations.
