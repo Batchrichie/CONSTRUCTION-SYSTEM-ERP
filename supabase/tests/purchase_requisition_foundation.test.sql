@@ -15,11 +15,11 @@ GRANT SELECT,UPDATE ON _pr_fixture TO authenticated;
 INSERT INTO _pr_fixture VALUES(gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),NULL);
 
 INSERT INTO auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
-SELECT owner_id,'authenticated','authenticated','pr-owner-'||owner_id||'@example.test','',now(),'{}','{}' FROM _pr_fixture
+SELECT owner_id,'authenticated','authenticated','pr-owner-'||owner_id||'@example.test','',now(),'{}'::jsonb,'{}'::jsonb FROM _pr_fixture
 UNION ALL
-SELECT requester_id,'authenticated','authenticated','pr-requester-'||requester_id||'@example.test','',now(),'{}','{}' FROM _pr_fixture
+SELECT requester_id,'authenticated','authenticated','pr-requester-'||requester_id||'@example.test','',now(),'{}'::jsonb,'{}'::jsonb FROM _pr_fixture
 UNION ALL
-SELECT outsider_id,'authenticated','authenticated','pr-outsider-'||outsider_id||'@example.test','',now(),'{}','{}' FROM _pr_fixture;
+SELECT outsider_id,'authenticated','authenticated','pr-outsider-'||outsider_id||'@example.test','',now(),'{}'::jsonb,'{}'::jsonb FROM _pr_fixture;
 
 INSERT INTO public.companies(id,legal_name,display_name,base_currency,country_code,created_by)
 SELECT company_id,'Procurement Regression Test Ltd','Procurement Test','GHS','GH',owner_id FROM _pr_fixture;
