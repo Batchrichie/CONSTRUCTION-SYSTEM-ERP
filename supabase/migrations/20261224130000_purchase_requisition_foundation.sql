@@ -427,7 +427,7 @@ RETURNS uuid
 LANGUAGE sql SECURITY INVOKER SET search_path=''
 AS $ SELECT private.save_purchase_requisition_draft(
   p_company_id,p_requisition_id,p_project_id,p_needed_by,p_priority,p_purpose,p_lines
-); $;
+ ); $;
 REVOKE ALL ON FUNCTION public.save_purchase_requisition_draft(uuid,uuid,uuid,date,text,text,jsonb) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.save_purchase_requisition_draft(uuid,uuid,uuid,date,text,text,jsonb) TO authenticated;
 
