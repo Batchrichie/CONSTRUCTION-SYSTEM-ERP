@@ -198,7 +198,7 @@ DECLARE
   v_skip public.purchase_requisition_approval_steps%ROWTYPE;
 BEGIN
   IF v_user_id IS NULL THEN RAISE EXCEPTION 'Authentication is required' USING errcode='28000'; END IF;
-  IF p_decision NOT IN ('approved','rejected') THEN
+  IF p_decision IS NULL OR p_decision NOT IN ('approved','rejected') THEN
     RAISE EXCEPTION 'Decision must be approved or rejected' USING errcode='22023';
   END IF;
   IF p_decision='rejected' AND length(btrim(coalesce(p_note,''))) NOT BETWEEN 3 AND 1000 THEN
