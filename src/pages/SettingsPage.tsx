@@ -36,11 +36,23 @@ export default function SettingsPage() {
   const canConfigure = permissions.includes('procurement.approval.configure')
   const canDelegate = permissions.includes('procurement.approval.delegate')
 
-  const rolesQ = useQuery({
-    queryKey: ['approval-configurable-roles'],
+  const approverRolePermissionsQ = useQuery({
+    queryKey: ['approval-eligible-role-permissions'],
     enabled: Boolean(client && canConfigure),
     queryFn: async () => {
-      const { data, error } = await client!.from('roles').select('id,code,name').order('name')
+      const { data, error } = await client!.from('role_permissions')
+        .select('role_id,permissions!inner(code)').eq('permissions.code', 'procurement.approve')
+      if (error) throw error
+      return (data ?? []) as { role_id: string }[]
+    },
+  })
+  const rolesQ = useQuery({
+    queryKey: ['approval-configurable-roles', approverRolePermissionsQ.data?.map(r => r.role_id).join(',')],
+    enabled: Boolean(client && canConfigure && approverRolePermissionsQ.isSuccess),
+    queryFn: async () => {
+      const ids = (approverRolePermissionsQ.data ?? []).map(r => r.role_id)
+      if (!ids.length) return []
+      const { data, error } = await client!.from('roles').select('id,code,name').in('id', ids).order('name')
       if (error) throw error
       return (data ?? []) as Role[]
     },
