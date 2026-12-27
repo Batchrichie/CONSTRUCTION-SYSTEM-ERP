@@ -33,6 +33,21 @@ USING ((SELECT private.has_company_permission(company_id,'procurement.read')));
 REVOKE ALL ON public.purchase_requisition_approval_step_history FROM anon,authenticated;
 GRANT SELECT ON public.purchase_requisition_approval_step_history TO authenticated;
 
+CREATE OR REPLACE FUNCTION private.prevent_purchase_approval_history_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $
+BEGIN
+  RAISE EXCEPTION 'Approval decision history is append-only' USING errcode='42501';
+END;
+$;
+REVOKE ALL ON FUNCTION private.prevent_purchase_approval_history_mutation() FROM PUBLIC,anon,authenticated;
+CREATE TRIGGER purchase_requisition_approval_history_immutable
+BEFORE UPDATE OR DELETE ON public.purchase_requisition_approval_step_history
+FOR EACH ROW EXECUTE FUNCTION private.prevent_purchase_approval_history_mutation();
+
 CREATE OR REPLACE FUNCTION private.guard_purchase_approval_step_decision()
 RETURNS trigger
 LANGUAGE plpgsql
