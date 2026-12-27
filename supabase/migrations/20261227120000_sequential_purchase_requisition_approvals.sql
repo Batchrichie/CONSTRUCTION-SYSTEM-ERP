@@ -77,6 +77,37 @@ CREATE TRIGGER purchase_approval_step_decision_guard
 BEFORE UPDATE OR DELETE ON public.purchase_requisition_approval_steps
 FOR EACH ROW EXECUTE FUNCTION private.guard_purchase_approval_step_decision();
 
+-- Serialize submission's policy snapshot with rule creation/deactivation.
+CREATE OR REPLACE FUNCTION private.deactivate_purchase_approval_rule(
+  p_company_id uuid,p_rule_id uuid
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $
+DECLARE v_user_id uuid := auth.uid(); v_rule public.purchase_approval_rules%ROWTYPE;
+BEGIN
+  IF v_user_id IS NULL THEN RAISE EXCEPTION 'Authentication is required' USING errcode='28000'; END IF;
+  IF NOT private.has_company_permission(p_company_id,'procurement.approval.configure') THEN
+    RAISE EXCEPTION 'You do not have permission to configure purchase approval rules' USING errcode='42501';
+  END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended(p_company_id::text,0));
+  SELECT * INTO v_rule FROM public.purchase_approval_rules
+  WHERE company_id=p_company_id AND id=p_rule_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Approval rule not found' USING errcode='P0002'; END IF;
+  IF v_rule.is_active THEN
+    UPDATE public.purchase_approval_rules SET is_active=false,updated_at=now()
+    WHERE company_id=p_company_id AND id=p_rule_id;
+    INSERT INTO public.audit_logs(company_id,actor_user_id,action,entity_table,entity_id,old_values,new_values)
+    VALUES(p_company_id,v_user_id,'purchase_approval_rule.deactivated','purchase_approval_rules',p_rule_id::text,
+      jsonb_build_object('is_active',true),jsonb_build_object('is_active',false));
+  END IF;
+END;
+$;
+REVOKE ALL ON FUNCTION private.deactivate_purchase_approval_rule(uuid,uuid) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION private.deactivate_purchase_approval_rule(uuid,uuid) TO authenticated;
+
 CREATE OR REPLACE FUNCTION private.submit_purchase_requisition(
   p_company_id uuid,p_requisition_id uuid
 )
@@ -125,6 +156,10 @@ BEGIN
   IF v_count=0 OR v_total<=0 THEN
     RAISE EXCEPTION 'Add at least one requisition line with a positive estimated total' USING errcode='23514';
   END IF;
+
+  -- Lock the company's policy configuration while taking the approval-chain snapshot.
+  -- Rule creation and deactivation use the same advisory lock.
+  PERFORM pg_advisory_xact_lock(hashtextextended(p_company_id::text,0));
 
   -- A policy is considered configured only while at least one rule is effective.
   -- Before its first effective date, legacy owner/admin approval remains available.
