@@ -23,6 +23,7 @@ type History = { id: string; from_status: string | null; to_status: string; note
 type ApprovalStep = { id: string; approval_level: number; required_role_id: string; decision: 'pending' | 'approved' | 'rejected' | 'skipped'; acted_by: string | null; delegated_from: string | null; delegation_id: string | null; decision_note: string | null; decided_at: string | null }
 type ApprovalEvent = { id: string; approval_level: number; decision: string; actor_user_id: string; delegated_from: string | null; decision_note: string | null; decided_at: string }
 type ApprovalRole = { id: string; code: string; name: string }
+type MyDelegation = { id: string; starts_at: string; ends_at: string; revoked_at: string | null; is_active: boolean }
 type FormLine = { description: string; unit: string; quantity: string; estimated_unit_cost: string; cost_code_id: string; notes: string }
 
 const blankLine = (): FormLine => ({ description: '', unit: 'item', quantity: '1', estimated_unit_cost: '', cost_code_id: '', notes: '' })
@@ -132,6 +133,19 @@ export default function ProcurementPage() {
       return (data ?? []) as ApprovalEvent[]
     },
   })
+
+  const myDelegationsQ = useQuery({
+    queryKey: ['my-active-purchase-approval-delegations', company?.id, user?.id],
+    enabled: Boolean(client && company && user),
+    queryFn: async () => {
+      const { data, error } = await client!.from('purchase_approval_delegations')
+        .select('id,starts_at,ends_at,revoked_at,is_active')
+        .eq('company_id', company!.id).eq('delegate_user_id', user!.id).eq('is_active', true)
+      if (error) throw error
+      return (data ?? []) as MyDelegation[]
+    },
+  })
+  const canActOnApproval = canApprove || (myDelegationsQ.data ?? []).some(d => d.is_active && !d.revoked_at && Date.now() >= new Date(d.starts_at).getTime() && Date.now() < new Date(d.ends_at).getTime())
 
   const projects = useMemo(() => projectsQ.data ?? [], [projectsQ.data])
   const costCodes = useMemo(() => codesQ.data ?? [], [codesQ.data])
@@ -341,7 +355,7 @@ export default function ProcurementPage() {
         <div className="panel-heading"><div><p className="eyebrow">REQUISITION DETAIL</p><h2>{selected.requisition_number}</h2><p>{selectedProject?.project_code} · {selectedProject?.name} · {label(selected.priority)} priority</p></div>
           <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
             {selected.status==='draft' && canManage && <><button className="outline-button" onClick={() => void openEdit(selected)}>Edit draft</button><button className="primary-button" disabled={busy} onClick={() => void submit(selected)}><Send size={13}/> Submit for approval</button></>}
-            {selected.status==='submitted' && canApprove && <><button className="outline-button" disabled={busy || approvalStepsQ.isLoading} onClick={() => {setError('');setRejectNote('');setShowReject(true)}}><XCircle size={13}/> Reject</button><button className="primary-button" disabled={busy || approvalStepsQ.isLoading || selected.requested_by===user?.id} title={selected.requested_by===user?.id?'You cannot approve your own requisition':''} onClick={() => void decide(selected,'approved')}><Check size={13}/> Approve</button></>}
+            {selected.status==='submitted' && canActOnApproval && <><button className="outline-button" disabled={busy || approvalStepsQ.isLoading} onClick={() => {setError('');setRejectNote('');setShowReject(true)}}><XCircle size={13}/> Reject</button><button className="primary-button" disabled={busy || approvalStepsQ.isLoading || selected.requested_by===user?.id} title={selected.requested_by===user?.id?'You cannot approve your own requisition':''} onClick={() => void decide(selected,'approved')}><Check size={13}/> Approve</button></>}
           </div>
         </div>
         <p style={{fontSize:12,color:'#647286',lineHeight:1.6}}>{selected.purpose}</p>
