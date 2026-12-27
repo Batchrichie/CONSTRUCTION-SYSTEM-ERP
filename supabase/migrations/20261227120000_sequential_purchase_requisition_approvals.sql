@@ -204,10 +204,6 @@ BEGIN
   IF p_decision='rejected' AND length(btrim(coalesce(p_note,''))) NOT BETWEEN 3 AND 1000 THEN
     RAISE EXCEPTION 'A reason is required when rejecting a requisition' USING errcode='22023';
   END IF;
-  IF NOT private.has_company_permission(p_company_id,'procurement.approve') THEN
-    RAISE EXCEPTION 'You do not have permission to decide purchase requisitions' USING errcode='42501';
-  END IF;
-
   SELECT * INTO v_request FROM public.purchase_requisitions
   WHERE company_id=p_company_id AND id=p_requisition_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Purchase requisition not found' USING errcode='P0002'; END IF;
