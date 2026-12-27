@@ -313,7 +313,7 @@ RETURNS uuid
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $$
 DECLARE
   v_user_id uuid := auth.uid();
   v_request public.purchase_requisitions%ROWTYPE;
@@ -415,7 +415,7 @@ BEGIN
   WHERE i.company_id=p_company_id AND i.requisition_id=v_request_id;
   RETURN v_request_id;
 END;
-$;
+$$;
 REVOKE ALL ON FUNCTION private.save_purchase_requisition_draft(uuid,uuid,uuid,date,text,text,jsonb) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION private.save_purchase_requisition_draft(uuid,uuid,uuid,date,text,text,jsonb) TO authenticated;
 
@@ -425,9 +425,9 @@ CREATE OR REPLACE FUNCTION public.save_purchase_requisition_draft(
 )
 RETURNS uuid
 LANGUAGE sql SECURITY INVOKER SET search_path=''
-AS $ SELECT private.save_purchase_requisition_draft(
+AS $$ SELECT private.save_purchase_requisition_draft(
   p_company_id,p_requisition_id,p_project_id,p_needed_by,p_priority,p_purpose,p_lines
- ); $;
+ ); $$;
 REVOKE ALL ON FUNCTION public.save_purchase_requisition_draft(uuid,uuid,uuid,date,text,text,jsonb) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.save_purchase_requisition_draft(uuid,uuid,uuid,date,text,text,jsonb) TO authenticated;
 
