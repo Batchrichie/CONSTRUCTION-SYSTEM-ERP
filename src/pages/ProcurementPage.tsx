@@ -20,6 +20,9 @@ type RequisitionLine = {
   estimated_line_total?: number | string; cost_code_id: string | null; notes: string | null
 }
 type History = { id: string; from_status: string | null; to_status: string; note: string | null; changed_by: string | null; changed_at: string }
+type ApprovalStep = { id: string; approval_level: number; required_role_id: string; decision: 'pending' | 'approved' | 'rejected' | 'skipped'; acted_by: string | null; delegated_from: string | null; delegation_id: string | null; decision_note: string | null; decided_at: string | null }
+type ApprovalEvent = { id: string; approval_level: number; decision: string; actor_user_id: string; delegated_from: string | null; decision_note: string | null; decided_at: string }
+type ApprovalRole = { id: string; code: string; name: string }
 type FormLine = { description: string; unit: string; quantity: string; estimated_unit_cost: string; cost_code_id: string; notes: string }
 
 const blankLine = (): FormLine => ({ description: '', unit: 'item', quantity: '1', estimated_unit_cost: '', cost_code_id: '', notes: '' })
@@ -94,6 +97,39 @@ export default function ProcurementPage() {
         .eq('company_id', company!.id).eq('requisition_id', selectedId!).order('changed_at', { ascending: false })
       if (error) throw error
       return (data ?? []) as History[]
+    },
+  })
+
+  const approvalStepsQ = useQuery({
+    queryKey: ['purchase-requisition-approval-steps', company?.id, selectedId],
+    enabled: Boolean(client && company && selectedId),
+    queryFn: async () => {
+      const { data, error } = await client!.from('purchase_requisition_approval_steps')
+        .select('id,approval_level,required_role_id,decision,acted_by,delegated_from,delegation_id,decision_note,decided_at')
+        .eq('company_id', company!.id).eq('requisition_id', selectedId!).order('approval_level')
+      if (error) throw error
+      return (data ?? []) as ApprovalStep[]
+    },
+  })
+  const approvalRolesQ = useQuery({
+    queryKey: ['purchase-requisition-approval-roles', approvalStepsQ.data?.map(step => step.required_role_id).join(',')],
+    enabled: Boolean(client && approvalStepsQ.isSuccess && approvalStepsQ.data?.length),
+    queryFn: async () => {
+      const ids = [...new Set((approvalStepsQ.data ?? []).map(step => step.required_role_id))]
+      const { data, error } = await client!.from('roles').select('id,code,name').in('id', ids)
+      if (error) throw error
+      return (data ?? []) as ApprovalRole[]
+    },
+  })
+  const approvalHistoryQ = useQuery({
+    queryKey: ['purchase-requisition-approval-history', company?.id, selectedId],
+    enabled: Boolean(client && company && selectedId),
+    queryFn: async () => {
+      const { data, error } = await client!.from('purchase_requisition_approval_step_history')
+        .select('id,approval_level,decision,actor_user_id,delegated_from,decision_note,decided_at')
+        .eq('company_id', company!.id).eq('requisition_id', selectedId!).order('decided_at', { ascending: false })
+      if (error) throw error
+      return (data ?? []) as ApprovalEvent[]
     },
   })
 
@@ -183,6 +219,7 @@ export default function ProcurementPage() {
       const { error } = await client.rpc('submit_purchase_requisition', { p_company_id: company.id, p_requisition_id: item.id })
       if (error) throw error
       await qc.invalidateQueries({ queryKey: ['purchase-requisitions', company.id] })
+      await qc.invalidateQueries({ queryKey: ['purchase-requisition-approval-steps', company.id, item.id] })
       setSelectedId(item.id)
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not submit requisition.') }
     finally { setBusy(false) }
@@ -191,12 +228,22 @@ export default function ProcurementPage() {
     if (!client || !company) return
     setBusy(true); setError('')
     try {
-      const { error } = await client.rpc('decide_purchase_requisition', {
-        p_company_id: company.id, p_requisition_id: item.id, p_decision: decision, p_note: note,
-      })
+      const approvalSteps = approvalStepsQ.data ?? []
+      const currentStep = approvalSteps.find(step => step.decision === 'pending')
+      const rpc = currentStep
+        ? await client.rpc('decide_purchase_requisition_step', {
+            p_company_id: company.id, p_requisition_id: item.id,
+            p_approval_step_id: currentStep.id, p_decision: decision, p_note: note,
+          })
+        : await client.rpc('decide_purchase_requisition', {
+            p_company_id: company.id, p_requisition_id: item.id, p_decision: decision, p_note: note,
+          })
+      const { error } = rpc
       if (error) throw error
       await qc.invalidateQueries({ queryKey: ['purchase-requisitions', company.id] })
       await qc.invalidateQueries({ queryKey: ['purchase-requisition-history', company.id, item.id] })
+      await qc.invalidateQueries({ queryKey: ['purchase-requisition-approval-steps', company.id, item.id] })
+      await qc.invalidateQueries({ queryKey: ['purchase-requisition-approval-history', company.id, item.id] })
       setSelectedId(item.id)
       setShowReject(false); setRejectNote('')
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not update requisition.') }
@@ -299,6 +346,23 @@ export default function ProcurementPage() {
         </div>
         <p style={{fontSize:12,color:'#647286',lineHeight:1.6}}>{selected.purpose}</p>
         {selected.decision_note && <div className="build-notice"><div className="notice-mark">i</div><div><strong>Decision note</strong><p>{selected.decision_note}</p></div></div>}
+        {approvalStepsQ.data && approvalStepsQ.data.length > 0 && <section className="approval-routing" aria-label="Approval routing">
+          <div className="panel-heading" style={{marginTop:16}}><div><h2>Sequential approval routing</h2><p>Each level must be completed in order. Delegated decisions are recorded against the delegator.</p></div></div>
+          <div className="table-scroll"><table className="data-table">
+            <thead><tr><th>Level</th><th>Required role</th><th>Status</th><th>Decision / delegation</th></tr></thead>
+            <tbody>{approvalStepsQ.data.map(step => {
+              const role = approvalRolesQ.data?.find(item => item.id === step.required_role_id)
+              const event = approvalHistoryQ.data?.find(item => item.approval_level === step.approval_level)
+              return <tr key={step.id}>
+                <td><strong>Level {step.approval_level}</strong></td>
+                <td>{role?.name ?? role?.code ?? 'Approver role'}</td>
+                <td><span className="status-pill">{label(step.decision)}</span></td>
+                <td>{event ? <><span>{date(event.decided_at)}</span>{event.delegated_from && <small>Delegated authority · {event.delegated_from.slice(0,8)}</small>}{event.decision_note && <small>{event.decision_note}</small>}</> : 'Awaiting this level'}</td>
+              </tr>
+            })}</tbody>
+          </table></div>
+        </section>}
+        {approvalStepsQ.error && <div className="form-alert error" role="alert">{(approvalStepsQ.error as Error).message}</div>}
         <div className="table-scroll"><table className="data-table">
           <thead><tr><th>Item / service</th><th>Cost code</th><th>Qty</th><th>Unit cost</th><th>Estimated total</th></tr></thead>
           <tbody>{(linesQ.data ?? []).map(line => <tr key={line.id}><td><strong>{line.description}</strong><small>{line.notes ?? ''}</small></td><td>{costCodes.find(c=>c.id===line.cost_code_id)?.code ?? '—'}</td><td>{line.quantity} {line.unit}</td><td>{money(line.estimated_unit_cost,selectedProject?.currency_code ?? 'GHS')}</td><td>{money(line.estimated_line_total ?? Number(line.quantity)*Number(line.estimated_unit_cost),selectedProject?.currency_code ?? 'GHS')}</td></tr>)}</tbody>
