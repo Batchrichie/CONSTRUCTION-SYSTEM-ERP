@@ -302,11 +302,17 @@ BEGIN
     JOIN public.permissions p ON p.id=rp.permission_id AND p.code='procurement.approve'
     WHERE d.company_id=p_company_id AND d.delegate_user_id=v_user_id
       AND d.is_active AND d.revoked_at IS NULL
-      AND now()>=d.starts_at AND now()<d.ends_at
+      AND clock_timestamp()>=d.starts_at AND clock_timestamp()<d.ends_at
     ORDER BY d.starts_at DESC LIMIT 1 FOR UPDATE OF d;
     IF NOT FOUND THEN
       RAISE EXCEPTION 'You are not an active approver for this level and have no valid delegation from an authorised approver'
         USING errcode='42501';
+    END IF;
+    -- Recheck after the row lock so a delegation that expires while waiting
+    -- for a concurrent transaction cannot be used after its end time.
+    IF NOT v_delegation.is_active OR v_delegation.revoked_at IS NOT NULL
+       OR clock_timestamp()<v_delegation.starts_at OR clock_timestamp()>=v_delegation.ends_at THEN
+      RAISE EXCEPTION 'The approval delegation has expired or been revoked' USING errcode='42501';
     END IF;
     IF p_decision='approved' AND
        (v_delegation.delegator_user_id=v_request.requested_by
