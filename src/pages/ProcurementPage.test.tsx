@@ -82,8 +82,8 @@ describe('purchase requisitions workspace', () => {
     fireEvent.click(screen.getByText('PRQ-TEST-001'))
     expect(await screen.findByRole('region', { name: 'Approval routing' })).toBeInTheDocument()
     expect(screen.getByText('Sequential approval routing')).toBeInTheDocument()
-    expect(screen.getByText('Owner')).toBeInTheDocument()
-    expect(screen.getByText('Administrator')).toBeInTheDocument()
+    expect(await screen.findByText('Owner')).toBeInTheDocument()
+    expect(await screen.findByText('Administrator')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /approve/i }))
     await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith('decide_purchase_requisition_step', {
       p_company_id: 'company-1', p_requisition_id: 'req-1',
