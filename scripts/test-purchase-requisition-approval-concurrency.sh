@@ -48,11 +48,11 @@ INSERT INTO public.companies(id,legal_name,display_name,base_currency,country_co
 VALUES('$COMPANY_ID','Phase 10.2.4 Approval Race Ltd','Phase 10.2.4 Approval Race','GHS','GH','$OWNER_ID');
 
 INSERT INTO public.company_memberships(company_id,user_id,role_id,status,joined_at)
-SELECT '$COMPANY_ID','$OWNER_ID',id,'active',now() FROM public.roles WHERE code='owner'
+SELECT '$COMPANY_ID'::uuid,'$OWNER_ID'::uuid,id,'active',now() FROM public.roles WHERE code='owner'
 UNION ALL
-SELECT '$COMPANY_ID','$REQUESTER_ID',id,'active',now() FROM public.roles WHERE code='site_supervisor'
+SELECT '$COMPANY_ID'::uuid,'$REQUESTER_ID'::uuid,id,'active',now() FROM public.roles WHERE code='site_supervisor'
 UNION ALL
-SELECT '$COMPANY_ID','$SUBMITTER_ID',id,'active',now() FROM public.roles WHERE code='project_manager';
+SELECT '$COMPANY_ID'::uuid,'$SUBMITTER_ID'::uuid,id,'active',now() FROM public.roles WHERE code='project_manager';
 
 INSERT INTO public.projects(id,company_id,project_code,name,currency_code,created_by)
 VALUES('$PROJECT_ID','$COMPANY_ID','P1024-RACE','Approval Race Test Project','GHS','$OWNER_ID');
