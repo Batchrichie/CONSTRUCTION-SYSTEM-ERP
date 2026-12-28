@@ -55,4 +55,40 @@ describe('purchase requisitions workspace', () => {
     fireEvent.click(screen.getAllByRole('button', { name: /remove line/i })[1])
     await waitFor(() => expect(screen.getAllByLabelText('Item description')).toHaveLength(1))
   })
+  it('shows the sequential approval chain and submits a decision for only the current step', async () => {
+    const requisition = {
+      id: 'req-1', requisition_number: 'PRQ-TEST-001', project_id: 'project-1',
+      requested_by: 'requester-1', needed_by: '2027-01-15', priority: 'normal',
+      purpose: 'Purchase materials for the site', status: 'submitted', created_at: '2026-12-27',
+      estimated_total: 9500, line_count: 1, submitted_by: 'requester-1',
+    }
+    const steps = [
+      { id: 'step-1', approval_level: 1, required_role_id: 'role-owner', decision: 'pending', acted_by: null, delegated_from: null, delegation_id: null, decision_note: null, decided_at: null },
+      { id: 'step-2', approval_level: 2, required_role_id: 'role-admin', decision: 'pending', acted_by: null, delegated_from: null, delegation_id: null, decision_note: null, decided_at: null },
+    ]
+    const rows: Record<string, unknown[]> = {
+      projects: [{ id: 'project-1', project_code: 'ARC-001', name: 'Test Project', status: 'active', currency_code: 'GHS' }],
+      cost_codes: [],
+      purchase_requisition_totals: [requisition],
+      purchase_requisition_items: [{ id: 'line-1', line_number: 1, description: 'Cement', unit: 'bag', quantity: 100, estimated_unit_cost: 95, estimated_line_total: 9500, cost_code_id: null, notes: null }],
+      purchase_requisition_status_history: [],
+      purchase_requisition_approval_steps: steps,
+      roles: [{ id: 'role-owner', code: 'owner', name: 'Owner' }, { id: 'role-admin', code: 'admin', name: 'Administrator' }],
+      purchase_requisition_approval_step_history: [],
+    }
+    mocks.from.mockImplementation((table: string) => builder(rows[table] ?? []))
+    renderPage()
+    expect(await screen.findByText('PRQ-TEST-001')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('PRQ-TEST-001'))
+    expect(await screen.findByRole('region', { name: 'Approval routing' })).toBeInTheDocument()
+    expect(screen.getByText('Sequential approval routing')).toBeInTheDocument()
+    expect(await screen.findByText('Owner')).toBeInTheDocument()
+    expect(await screen.findByText('Administrator')).toBeInTheDocument()
+    fireEvent.click(screen.getAllByRole('button', { name: /approve/i })[1])
+    await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith('decide_purchase_requisition_step', {
+      p_company_id: 'company-1', p_requisition_id: 'req-1',
+      p_approval_step_id: 'step-1', p_decision: 'approved', p_note: null,
+    }))
+  })
+
 })
