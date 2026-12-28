@@ -74,7 +74,7 @@ INSERT INTO public.purchase_requisitions(company_id,project_id,purpose)
 SELECT company_id,project_id,'Purchase site materials requiring two approval levels' FROM _seq_fixture
 RETURNING id;
 RESET ROLE;
-UPDATE _seq_fixture SET req1_id=(SELECT id FROM public.purchase_requisitions ORDER BY created_at DESC LIMIT 1);
+UPDATE _seq_fixture SET req1_id=(SELECT id FROM public.purchase_requisitions WHERE purpose='Purchase site materials requiring two approval levels');
 SELECT set_config('request.jwt.claim.sub',(SELECT requester_id::text FROM _seq_fixture),true);
 SET LOCAL ROLE authenticated;
 INSERT INTO public.purchase_requisition_items(company_id,requisition_id,line_number,description,unit,quantity,estimated_unit_cost)
@@ -150,7 +150,7 @@ INSERT INTO public.purchase_requisitions(company_id,project_id,purpose)
 SELECT company_id,project_id,'Second request to verify rejection stops routing' FROM _seq_fixture
 RETURNING id;
 RESET ROLE;
-UPDATE _seq_fixture SET req2_id=(SELECT id FROM public.purchase_requisitions ORDER BY created_at DESC LIMIT 1);
+UPDATE _seq_fixture SET req2_id=(SELECT id FROM public.purchase_requisitions WHERE purpose='Second request to verify rejection stops routing');
 SELECT set_config('request.jwt.claim.sub',(SELECT requester_id::text FROM _seq_fixture),true);
 SET LOCAL ROLE authenticated;
 INSERT INTO public.purchase_requisition_items(company_id,requisition_id,line_number,description,unit,quantity,estimated_unit_cost)
@@ -181,7 +181,7 @@ INSERT INTO public.purchase_requisitions(company_id,project_id,purpose)
 SELECT company_id,project_id,'Self approval must be prevented' FROM _seq_fixture
 RETURNING id;
 RESET ROLE;
-UPDATE _seq_fixture SET req3_id=(SELECT id FROM public.purchase_requisitions ORDER BY created_at DESC LIMIT 1);
+UPDATE _seq_fixture SET req3_id=(SELECT id FROM public.purchase_requisitions WHERE purpose='Self approval must be prevented');
 SELECT set_config('request.jwt.claim.sub',(SELECT owner_id::text FROM _seq_fixture),true);
 SET LOCAL ROLE authenticated;
 INSERT INTO public.purchase_requisition_items(company_id,requisition_id,line_number,description,unit,quantity,estimated_unit_cost)
