@@ -65,8 +65,8 @@ RESET ROLE;
 
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','$REQUESTER_ID',false);
-INSERT INTO public.purchase_requisitions(id,company_id,project_id,purpose,created_by)
-VALUES('$REQUEST_ID','$COMPANY_ID','$PROJECT_ID','Concurrent approval idempotency test','$REQUESTER_ID');
+INSERT INTO public.purchase_requisitions(id,company_id,project_id,purpose)
+VALUES('$REQUEST_ID','$COMPANY_ID','$PROJECT_ID','Concurrent approval idempotency test');
 INSERT INTO public.purchase_requisition_items(company_id,requisition_id,line_number,description,unit,quantity,estimated_unit_cost)
 VALUES('$COMPANY_ID','$REQUEST_ID',1,'Cement','bag',10,95);
 RESET ROLE;
