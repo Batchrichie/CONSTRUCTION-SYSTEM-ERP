@@ -70,3 +70,6 @@ jobs:
 
       - name: Run two-session duplicate journal posting test
         run: bash scripts/test-journal-posting-concurrency.sh
+
+      - name: Run two-session purchase requisition approval idempotency test
+        run: bash scripts/test-purchase-requisition-approval-concurrency.sh
