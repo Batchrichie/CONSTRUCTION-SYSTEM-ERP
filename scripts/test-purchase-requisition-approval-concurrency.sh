@@ -63,13 +63,13 @@ SELECT public.create_purchase_approval_rule('$COMPANY_ID',1,
   (SELECT id FROM public.roles WHERE code='owner'),0,10000,current_date,NULL);
 RESET ROLE;
 
-SET ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub','$REQUESTER_ID',false);
-INSERT INTO public.purchase_requisitions(id,company_id,project_id,purpose)
-VALUES('$REQUEST_ID','$COMPANY_ID','$PROJECT_ID','Concurrent approval idempotency test');
+-- Seed the disposable fixture as the database owner. The application
+-- intentionally does not grant authenticated users direct INSERT on this
+-- table; the workflow under test begins with submission and approval.
+INSERT INTO public.purchase_requisitions(id,company_id,project_id,purpose,requested_by)
+VALUES('$REQUEST_ID','$COMPANY_ID','$PROJECT_ID','Concurrent approval idempotency test','$REQUESTER_ID');
 INSERT INTO public.purchase_requisition_items(company_id,requisition_id,line_number,description,unit,quantity,estimated_unit_cost)
 VALUES('$COMPANY_ID','$REQUEST_ID',1,'Cement','bag',10,95);
-RESET ROLE;
 
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','$SUBMITTER_ID',false);
